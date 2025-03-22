@@ -23,7 +23,13 @@
           <wd-icon name="search" color="white" :size="px2rpx(12)"></wd-icon>
         </button>
       </view>
-      <image :src="svgStatic.notification" mode="aspectFit" class="notification-icon" />
+      <!-- <image :src="svgStatic.notification" mode="aspectFit" class="notification-icon" /> -->
+      <!-- 消息通知图标，支持红点显示 -->
+      <view class="notification-wrapper" @click="handleNotificationClick">
+        <image :src="svgStatic.notification" mode="aspectFit" class="notification-icon" />
+        <!-- 动态红点 -->
+        <view v-if="hasNewMessage" class="red-dot"></view>
+      </view>
     </view>
     <!-- 滚动效果 -->
     <view class="scroll-box">
@@ -118,6 +124,7 @@ import { px2rpx } from '@/utils/tools'
 /* svg,image */
 import { svgStatic, imageStatic } from '@/common/static'
 /* api */
+import mqtt from 'mqtt/dist/mqtt'
 import { postMaintenanceList } from '@/service/maintenance/maintenance'
 import type { IMaintenanceItem, isMaintainType } from '@/service/maintenance/type'
 import {
@@ -126,16 +133,70 @@ import {
   liftListPage,
   shopPage,
   signInPage,
+  forewarningPage,
 } from '@/common/pages'
 
 defineOptions({
   name: 'Home',
 })
-
 function handleSearch() {
   console.log('触发搜索事件 :>> ')
 }
+const hasNewMessage = ref(false)
 
+function handleNotificationClick() {
+  hasNewMessage.value = false
+  uni.switchTab({ url: forewarningPage })
+}
+
+let client: mqtt.MqttClient | null = null
+
+const connectToMQTT = () => {
+  // 连接配置
+  const options: mqtt.IClientOptions = {
+    username: import.meta.env.VITE_MQTT_USERNAME,
+    password: import.meta.env.VITE_MQTT_PASSWORD,
+    clientId: 'vue_mqtt_client_' + Math.random().toString(16).substr(2, 8),
+  }
+
+  // 创建MQTT客户端
+  // #ifdef H5
+  client = mqtt.connect(import.meta.env.VITE_MQTT_URL, options)
+  // #endif
+
+  // #ifdef MP-WEIXIN
+  client = mqtt.connect('wxs://sharemarttech.com:8084/mqtt', options)
+  // #endif
+
+  const topic = `fault/#`
+  // 连接成功时的回调
+  client.on('connect', () => {
+    console.log('连接成功')
+    // 主题 :status/特种设备号
+    client.subscribe(topic, (err) => {
+      if (err) {
+        console.error('订阅失败', err)
+      } else {
+        console.log('订阅成功')
+      }
+    })
+  })
+
+  // 接收到消息时的回调
+  client.on('message', (topic, message) => {
+    hasNewMessage.value = true
+  })
+
+  // 错误处理
+  client.on('error', (err) => {
+    console.error('MQTT 错误:', err)
+  })
+
+  // 连接失败的回调
+  client.on('close', () => {
+    console.log('连接关闭')
+  })
+}
 //  轮播图
 const current = ref(0)
 const swiperList = reactive([
@@ -188,6 +249,7 @@ const count = ref(0)
 const faultCount = ref(0)
 const todoList = ref<IMaintenanceItem[]>([])
 
+/* TODO: 下拉加载 */
 const getMaintenanceList = () => {
   // 获取维保列表
   postMaintenanceList({
@@ -228,6 +290,7 @@ const handleSignIn = (todo: IMaintenanceItem) => {
 
 onLoad(() => {
   uni.hideTabBar()
+  connectToMQTT()
 })
 
 onShow(() => {
@@ -285,9 +348,14 @@ $color-text-blue: rgb(28, 106, 228);
     }
   }
 
+  // .notification-icon {
+  //   width: $rpx-20;
+  //   height: $rpx-20;
+  // }
+  /* 消息通知图标 */
   .notification-icon {
-    width: $rpx-20;
-    height: $rpx-20;
+    width: 40rpx;
+    height: 40rpx;
   }
 }
 
@@ -426,5 +494,19 @@ $color-text-blue: rgb(28, 106, 228);
       }
     }
   }
+}
+/* 通知图标容器 */
+.notification-wrapper {
+  position: relative;
+}
+/* 红点样式 */
+.red-dot {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 22rpx;
+  height: 22rpx;
+  background-color: red;
+  border-radius: 50%;
 }
 </style>
