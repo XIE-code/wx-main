@@ -65,6 +65,10 @@ const handleChangeItem = (item: { path: string; idx?: number }) => {
 }
 </script>
 
+<script lang="ts">
+export default {}
+</script>
+
 <style scoped lang="scss">
 $rpx-42: px2rpx(42);
 $rpx-105: px2rpx(105);
