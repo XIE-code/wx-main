@@ -57,7 +57,9 @@ const wrapperHeight = props?.paddingBottom
   ? `calc(100vh - ${px2rpx(props?.paddingBottom)})`
   : '100vh'
 </script>
-
+<script lang="ts">
+export default {}
+</script>
 <style lang="scss" scoped>
 .wrapper {
   @extend %flex-column;
