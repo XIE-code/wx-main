@@ -91,18 +91,6 @@ function handleClickBack() {
 function handleSearch() {
   console.log('触发搜索事件 :>> ')
 }
-// const staticLiftData: ILiftListResponse = {
-//   elevatorId: 1584,
-//   registerCode: '',
-//   name: ' 测 试 电 梯 1',
-//   elevatorNumber: 230000043,
-//   address: '重庆市市辖区九龙坡区石油路',
-//   isOnline: '0',
-//   companyName: '重庆使用单位',
-//   realname: '朱渝光',
-//   phone: 13883587879,
-//   serverIp: '::1',
-// }
 // 内容区域
 const liftList = ref<ILiftListResponse[]>([])
 

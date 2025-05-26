@@ -15,11 +15,14 @@ interface NavigateToOptions {
        "/pages-sub/sign-in-forewarning/sign-in-forewarning" |
        "/pages-sub/knowledge/category/category" |
        "/pages-sub/knowledge/company/company" |
+       "/pages-sub/knowledge/file/file copy" |
        "/pages-sub/knowledge/file/file" |
        "/pages-sub/lift/detail/detail" |
        "/pages-sub/lift/enter/enter" |
        "/pages-sub/lift/list/list" |
-       "/pages-sub/lift/monitor/monitor";
+       "/pages-sub/lift/monitor/monitor copy" |
+       "/pages-sub/lift/monitor/monitor" |
+       "/pages-sub/lift/monitor/warning-detail";
 }
 interface RedirectToOptions extends NavigateToOptions {}
 

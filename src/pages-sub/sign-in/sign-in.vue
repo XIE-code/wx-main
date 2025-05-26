@@ -32,7 +32,7 @@
         <!-- 	维保状态,1：待维保， 2：已维保 ：3：进行中：4：逾期签到   -->
         <!-- <view v-if="maintenance.isMaintain === 3" class="sign-in"> -->
         <view v-if="maintenance.isMaintain === 1" class="sign-in">
-          <button
+          <!-- <button
             hover-class="button-hover"
             @click="handleSignIn"
             class="btn-sign"
@@ -43,6 +43,15 @@
             "
           >
             {{ `${signInDistance <= 500 ? '点击签到' : '距离过远'}` }}
+          </button> -->
+          <button
+            hover-class="button-hover"
+            @click="handleSignIn"
+            class="btn-sign"
+            style="background-color: #87cefa"
+          >
+            <!-- {{ `${signInDistance <= 500 ? '点击签到' : '距离过远'}` }} -->
+            点击签到
           </button>
           <view>当前位置： {{ currentPosition.address }}</view>
         </view>
@@ -90,7 +99,7 @@
               <button @click="handleClearUploadImg" class="btn-upload">X</button>
             </view>
 
-            <text>签名：</text>
+            <text>维保签名：</text>
             <view
               class="signature-box"
               @click.stop="focusSignature"
@@ -108,6 +117,27 @@
               <button class="btn-clear" @click="clear">清空</button>
               <button class="btn-reset" @click="undo">撤消</button>
               <button class="btn-save" @click="save">保存</button>
+            </view>
+
+            <!-- 新增物业签名模块 -->
+            <text>物业签名：</text>
+            <view
+              class="signature-box"
+              @click.stop="focusPropertySignature"
+              :style="{
+                width: '100%',
+                height: '500rpx',
+                border: isPropertySignatureFocused ? '2px solid #4a90e2' : '2px solid #cccccc',
+                borderRadius: '10rpx',
+                backgroundColor: '#f5f5f5',
+              }"
+            >
+              <jp-signature ref="propertySignatureRef"></jp-signature>
+            </view>
+            <view class="signature-btn-list">
+              <button class="btn-clear" @click="clearProperty">清空</button>
+              <button class="btn-reset" @click="undoProperty">撤消</button>
+              <button class="btn-save" @click="saveProperty">保存</button>
             </view>
 
             <text>备注：(选填)</text>
@@ -207,6 +237,15 @@ const isMaintainingTableState = ref(true)
 const signatureRef = ref<InstanceType<typeof JpSignature> | null>(null)
 const signatureValue = ref()
 
+const propertySignatureRef = ref<InstanceType<typeof JpSignature> | null>(null)
+const propertySignatureValue = ref()
+const isPropertySignatureFocused = ref(false)
+
+// 聚焦处理
+const focusPropertySignature = () => {
+  isPropertySignatureFocused.value = true
+}
+
 const remark = ref('')
 
 // 保存签名
@@ -243,6 +282,50 @@ const clear = () => {
 const undo = () => {
   if (signatureRef.value) {
     signatureRef.value.undo()
+  }
+}
+
+// 保存物业签名
+const saveProperty = async () => {
+  if (!propertySignatureRef.value) {
+    uniShowToast('签名组件未加载')
+    return Promise.reject(new Error('签名组件未加载'))
+  }
+
+  return new Promise((resolve, reject) => {
+    propertySignatureRef.value?.canvasToTempFilePath({
+      success: (res) => {
+        if (!res.tempFilePath) {
+          uniShowToast('生成签名失败')
+          reject(new Error('生成签名失败'))
+          return
+        }
+        propertySignatureValue.value = res.tempFilePath
+        uniShowToast('签名已保存')
+        resolve(res)
+      },
+      fail: (err) => {
+        uniShowToast('保存签名失败')
+        reject(err)
+      },
+    })
+  }).finally(() => {
+    isPropertySignatureFocused.value = false
+  })
+}
+
+// 清空物业签名
+const clearProperty = () => {
+  if (propertySignatureRef.value) {
+    propertySignatureRef.value.clear()
+    isPropertySignatureFocused.value = false
+  }
+}
+
+// 撤销物业签名
+const undoProperty = () => {
+  if (propertySignatureRef.value) {
+    propertySignatureRef.value.undo()
   }
 }
 
@@ -398,13 +481,13 @@ function getAddress() {
 function handleSignIn() {
   // 切换签到状态
   const distance = signInDistance.value
-  if (distance > 500) {
-    uni.showToast({
-      title: '距离签到位置太远',
-      icon: 'none',
-    })
-    return
-  }
+  // if (distance > 500) {
+  //   uni.showToast({
+  //     title: '距离签到位置太远',
+  //     icon: 'none',
+  //   })
+  //   return
+  // }
 
   postMaintenanceSignIn({ id: maintenance.value.id, is_qan: maintenance.value.iden })
     .then((result) => {
@@ -550,9 +633,18 @@ const handleSubmit = async () => {
       return uniShowToast('请签名')
     }
   }
+
+  // 验证物业签名
+  if (isNullOrUndefined(propertySignatureValue.value)) {
+    const saveRes = (await saveProperty()) as { isEmpty: boolean }
+    if (saveRes.isEmpty) {
+      return uniShowToast('请进行物业签名')
+    }
+  }
   console.log('object :>> ', watermarkImg.path, signatureValue.value)
   const watermarkImgRes = await uploadImage(watermarkImg.path)
   const signatureImgRes = await uploadImage(signatureValue.value)
+  const propertySignatureImgRes = await uploadImage(propertySignatureValue.value)
   postMaintenanceSignature({
     id: maintenance.value.id,
     type: 2,
@@ -567,6 +659,56 @@ const handleSubmit = async () => {
     .catch((err) => {
       console.log('postMaintenanceSignature err :>> ', err)
     })
+
+  postMaintenanceSignature({
+    id: maintenance.value.id,
+    type: 3,
+    image: getImgUrl(propertySignatureImgRes),
+    clockin_img: getImgUrl(watermarkImgRes),
+    remark: remark.value,
+  })
+    .then((res) => {
+      console.log('propertySignatureImgRes res :>> ', res)
+      maintenance.value.isMaintain = 2
+    })
+    .catch((err) => {
+      console.log('propertySignatureImgRes err :>> ', err)
+    })
+
+  // try {
+  //   // 并行上传图片
+  //   const [signatureImgRes, propertySignatureImgRes] = await Promise.all([
+  //     uploadImage(signatureValue.value),
+  //     uploadImage(propertySignatureValue.value),
+  //   ])
+
+  //   // 分别提交两种签名
+  //   await Promise.all([
+  //     // 维保人员签名（type=2）
+  //     postMaintenanceSignature({
+  //       id: maintenance.value.id,
+  //       type: 3,
+  //       image: getImgUrl(signatureImgRes),
+  //       clockin_img: getImgUrl(watermarkImgRes),
+  //       remark: remark.value,
+  //     }),
+
+  //     // 物业签名（type=3）
+  //     postMaintenanceSignature({
+  //       id: maintenance.value.id,
+  //       type: ,
+  //       image: getImgUrl(propertySignatureImgRes),
+  //       remark: remark.value,
+  //     }),
+  //   ])
+
+  //   // 提交成功后状态更新
+  //   maintenance.value.isMaintain = 2
+  //   uni.showToast({ title: '提交成功' })
+  // } catch (err) {
+  //   console.error('提交失败:', err)
+  //   uni.showToast({ title: '提交失败，请重试', icon: 'none' })
+  // }
 
   console.log('signatureValue :>> ', signatureValue.value)
 }

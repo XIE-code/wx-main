@@ -98,6 +98,7 @@
     "qs": "6.5.3",
     "vue": "3.4.21",
     "wot-design-uni": "^1.8.0",
+    "wx-mqtt": "^1.0.1",
     "z-paging": "^2.8.4"
   },
   "devDependencies": {

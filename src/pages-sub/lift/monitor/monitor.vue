@@ -104,6 +104,17 @@
           ></wd-table-col>
         </wd-table>
 
+        <wd-table v-if="showBtnContent === 'warning'" border :data="warningList" height="400">
+          <wd-table-col align="center" width="25%" prop="troubleName" label="预警类型" />
+          <wd-table-col align="center" width="25%" prop="createdAt" label="最新推送时间" />
+          <wd-table-col align="center" width="25%" prop="times" label="累计出现次数" />
+          <wd-table-col align="center" prop="pillRemark" label="操作" width="25%">
+            <template #value="{ row }">
+              <wd-button type="text" @click="handleWarningAction(row)">查看</wd-button>
+            </template>
+          </wd-table-col>
+        </wd-table>
+
         <wd-table v-if="showBtnContent === 'breakdown'" border :data="errorList" height="400">
           <wd-table-col
             align="center"
@@ -125,7 +136,8 @@
 /* components */
 import wrapper from '@/layouts/wrapper.vue'
 /* API */
-import mqtt from 'mqtt/dist/mqtt'
+// import mqtt from 'mqtt/dist/mqtt'
+import { createMqttClient } from '@/utils/mqttClient'
 import { http } from '@/utils/http'
 /* service */
 import { postGetLiftFloor, postLiftOneInfo } from '@/pages-sub/service/lift/lift'
@@ -164,47 +176,144 @@ const runInfo = ref(runInfoData)
 // 定义楼层列表响应式变量
 const floorList = ref([])
 
-const getRealFloor = (floor: number) => {
+// const getRealFloor = (floor: number) => {
+//   if (floor === null) return ''
+//   return floorList.value.length !== 0 ? floorList.value[floor] : floor + 1
+// }
+
+const getRealFloor = (floor: number | null) => {
   if (floor === null) return ''
-  return floorList.value.length !== 0 ? floorList.value[floor] : floor + 1
+  const realFloor = floor + 1
+  return realFloor
 }
 
-const getRunInfo = (key: string) => {
-  const runInfoValue = runInfo.value
+// const getRunInfo = (key: string) => {
+//   const runInfoValue = runInfo.value
 
-  /**
-   * 处理按钮点击事件
-   * @param item - 按钮信息
-   */
-  const handlers = new Map<string, (value: any) => any>([
-    ['status', (value) => (value === 'running' ? '运行' : value === 'stop' ? '停止' : '')],
-    [
-      'direction',
-      (value) =>
-        value === 'open' ? '开门' : value === 'up' ? '上行' : value === 'down' ? '下行' : '',
-    ],
-    ['floor', (value) => getRealFloor(value)],
-    ['distance', (value) => (value ? value.toFixed(2) + 'm' : '0m')],
-    [
-      'maxSpeed',
-      (value) => {
-        return value ? value.toFixed(2) + 'm/s' : '0m/s'
-      },
-    ],
-    ['gmt', (value) => (value ? new Date(value).toLocaleString() : '')],
-  ])
+//   /**
+//    * 处理按钮点击事件
+//    * @param item - 按钮信息
+//    */
+//   const handlers = new Map<string, (value: any) => any>([
+//     ['status', (value) => (value === 'running' ? '运行' : value === 'stop' ? '停止' : '')],
+//     [
+//       'direction',
+//       (value) =>
+//         value === 'open' ? '开门' : value === 'up' ? '上行' : value === 'down' ? '下行' : '',
+//     ],
+//     ['floor', (value) => getRealFloor(value)],
+//     ['distance', (value) => (value ? value.toFixed(2) + 'm' : '0m')],
+//     [
+//       'maxSpeed',
+//       (value) => {
+//         return value ? value.toFixed(2) + 'm/s' : '0m/s'
+//       },
+//     ],
+//     ['gmt', (value) => (value ? new Date(value).toLocaleString() : '')],
+//   ])
 
-  const handler = handlers.get(key)
-  return handler ? handler(runInfoValue[key]) : runInfoValue[key]
+//   const handler = handlers.get(key)
+//   return handler ? handler(runInfoValue[key]) : runInfoValue[key]
+// }
+
+const getRunInfo = (key: string): string => {
+  const data = runInfo.value ?? {}
+
+  const formatter: Record<string, (val: any) => string> = {
+    tid: (val) => val ?? '',
+    status: (val) => {
+      switch (val) {
+        case 'stop':
+          return '停止'
+        case 'running':
+          return '运行'
+        case 'door':
+          return '开关门'
+        default:
+          return val ?? ''
+      }
+    },
+    stage: (val) => {
+      switch (val) {
+        case 'start':
+          return '开始阶段'
+        case 'running':
+          return '运行阶段'
+        case 'stop':
+          return '结束阶段'
+        default:
+          return val ?? ''
+      }
+    },
+    direction: (val) => {
+      switch (val) {
+        case 'up':
+          return '上行'
+        case 'down':
+          return '下行'
+        case 'open':
+          return '开门'
+        case 'close':
+          return '关门'
+        default:
+          return val ?? ''
+      }
+    },
+    floor: (val) => getRealFloor(val) ?? '',
+    // floorStart: (val) => getRealFloor(val) ?? '',
+    // floorEnd: (val) => (val !== undefined ? getRealFloor(val) : ''),
+    distance: (val) => (val != null ? `${val.toFixed(2)} m` : '0 m'),
+    maxSpeed: (val) => (val != null ? `${val.toFixed(2)} m/s` : '0 m/s'),
+    gmt: (val) =>
+      val
+        ? new Date(val).toLocaleString('zh-CN', {
+            hour12: false, // 强制使用24小时制
+            year: 'numeric',
+            month: '2-digit',
+            day: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+          })
+        : '',
+    doorTimes: (val) => String(val ?? '0'),
+    runningUpTimes: (val) => String(val ?? '0'),
+    runningDownTimes: (val) => String(val ?? '0'),
+  }
+
+  const value = data[key]
+  return formatter[key] ? formatter[key](value) : value ?? ''
 }
 
 const maintenanceList = ref([])
 
 const errorList = ref([])
 
-const showBtnContent = ref<maintenanceBtnType>(maintenanceBtnEnum.info)
+const showBtnContent = ref<maintenanceBtnType>(maintenanceBtnEnum.run)
 
 const btnList = ref<btnType[]>(btnListData)
+
+const warningList = ref([])
+
+// 操作按钮事件处理
+const handleWarningAction = (row: any) => {
+  console.log(row)
+  // uni.showToast({
+  //   title: `查看：${row.troubleName}`,
+  //   icon: 'none',
+  // })
+  uni.navigateTo({
+    url:
+      '/pages-sub/lift/monitor/warning-detail?troubleCode=' +
+      row.troubleCode +
+      '&register_code=' +
+      liftInfo.value.registerCode +
+      '&name=' +
+      liftInfo.value.name +
+      '&troubleName=' +
+      row.troubleName,
+  })
+}
 
 const handleClickBtn = (item: any) => {
   showBtnContent.value = item.type
@@ -213,12 +322,12 @@ const handleClickBtn = (item: any) => {
       .post('/maint/maint_info', { elevator_id: liftInfo.value.elevatorId, limit: 10 })
       .then((res) => {
         console.log('maint_info res :>> ', res)
-        res.list.forEach((element) => {
-          // 维保状态 1：待维保， 2：已维保 ：3：进行中：4：逾期签到
-          const stateList = ['待维保', '已维保', '进行中', '逾期签到']
 
-          element.repairType = stateList[element.is_maintain - 1]
+        res.list.forEach((element) => {
+          const stateList = ['待维保', '已维保', '进行中', '逾期签到']
+          element.isMaintain = stateList[element.isMaintain - 1]
         })
+
         maintenanceList.value = res.list
       })
   }
@@ -243,63 +352,107 @@ const handleClickBtn = (item: any) => {
         errorList.value = res.list
       })
   }
-}
-// 定义 MQTT 客户端变量
-let client: mqtt.MqttClient | null = null
 
-const connectToMQTT = () => {
-  // 连接配置
-  const options: mqtt.IClientOptions = {
-    username: import.meta.env.VITE_MQTT_USERNAME,
-    password: import.meta.env.VITE_MQTT_PASSWORD,
-    clientId: 'vue_mqtt_client_' + Math.random().toString(16).substr(2, 8),
+  if (item.type === 'warning') {
+    http.post('/EarlyWarning/list', { register_code: liftInfo.value.registerCode }).then((res) => {
+      console.log(res)
+      warningList.value = res.list
+    })
   }
 
-  // 创建MQTT客户端
-  // #ifdef H5
-  client = mqtt.connect(import.meta.env.VITE_MQTT_URL, options)
-  // #endif
+  if (item.type === 'run') {
+    http
+      .post('/lift/getStatus', { register_code: liftInfo.value.registerCode })
+      .then((res) => {
+        console.log('历史运行记录 =>', res)
 
+        if (res && Object.keys(res).length > 0) {
+          runInfo.value = res
+        } else {
+          runInfo.value = runInfoData // 使用默认值清空旧数据
+          uni.showToast({
+            title: '暂无运行数据',
+            icon: 'none',
+            duration: 2000,
+          })
+        }
+      })
+      .catch((error) => {
+        console.error('获取运行信息失败', error)
+        uni.showToast({
+          title: '请求失败',
+          icon: 'none',
+          duration: 2000,
+        })
+      })
+  }
+}
+
+let client: any = null
+
+const connectToMQTT = () => {
+  const clientId = 'vue_mqtt_client_' + Math.random().toString(16).substr(2, 8)
+  const username = import.meta.env.VITE_MQTT_USERNAME
+  const password = import.meta.env.VITE_MQTT_PASSWORD
+
+  let host = ''
+  let port = 0
+  let url = ''
+
+  // 微信小程序环境
   // #ifdef MP-WEIXIN
-  client = mqtt.connect('wxs://sharemarttech.com:8084/mqtt', options)
+  url = 'wxs://sharemarttech.com:8084/mqtt' // ✅ 使用完整地址，符合 wx-mqtt 要求
   // #endif
 
-  const deviceID = `status/${liftInfo.value.registerCode}`
+  // H5环境
+  // #ifdef H5
+  const h5Url = new URL(import.meta.env.VITE_MQTT_URL)
+  host = h5Url.hostname
+  port = h5Url.port ? parseInt(h5Url.port) : h5Url.protocol === 'wss:' ? 443 : 80
+  // #endif
 
-  // 连接成功时的回调
+  // 创建MQTT客户端
+  client = createMqttClient({
+    ...(url ? { url } : { host, port }),
+    clientId,
+    username,
+    password,
+  })
+
+  const topic = `status/${liftInfo.value.registerCode}`
+
+  // 监听连接事件并订阅主题
   client.on('connect', () => {
-    console.log('连接成功')
-    // 主题 :status/特种设备号
-    client.subscribe(deviceID, (err) => {
+    console.log('[MQTT] ✅ 已连接服务器')
+    client.subscribe(topic, (err) => {
       if (err) {
-        console.error('订阅失败', err)
+        console.error('[MQTT] ❌ 订阅失败', err)
       } else {
-        console.log('订阅成功')
+        console.log('[MQTT] 📥 已订阅主题:', topic)
       }
     })
   })
 
-  // 接收到消息时的回调
   client.on('message', (topic, message) => {
-    if (topic === deviceID) {
-      try {
-        // 解析 JSON 数据
-        runInfo.value = JSON.parse(message.toString())
-        console.log('接收到消息:', runInfo.value)
-      } catch (error) {
-        console.error('解析消息失败:', error)
-      }
-    }
+    const data = JSON.parse(message.toString())
+    runInfo.value = data
+    console.log(`[MQTT] 📩 接收到消息：${topic} - ${message.toString()}`)
   })
 
-  // 错误处理
-  client.on('error', (err) => {
-    console.error('MQTT 错误:', err)
-  })
-
-  // 连接失败的回调
   client.on('close', () => {
-    console.log('连接关闭')
+    console.warn('[MQTT] ⚠️ 连接已关闭（可能是异常断开）')
+  })
+
+  client.on('offline', () => {
+    console.warn('[MQTT] ⚠️ 客户端处于离线状态')
+  })
+
+  client.on('error', (err) => {
+    console.error('[MQTT] ❌ 连接出现错误:', err)
+  })
+
+  client.on('end', () => {
+    console.log('[MQTT] ⛔ 连接已结束')
   })
 }
 
@@ -315,6 +468,31 @@ onLoad((options) => {
           connectToMQTT()
         },
       )
+
+      http
+        .post('/lift/getStatus', { register_code: liftInfo.value.registerCode })
+        .then((res) => {
+          console.log('历史运行记录 =>', res)
+
+          if (res && Object.keys(res).length > 0) {
+            runInfo.value = res
+          } else {
+            runInfo.value = runInfoData // 使用默认值清空旧数据
+            uni.showToast({
+              title: '暂无运行数据',
+              icon: 'none',
+              duration: 2000,
+            })
+          }
+        })
+        .catch((error) => {
+          console.error('获取运行信息失败', error)
+          uni.showToast({
+            title: '请求失败',
+            icon: 'none',
+            duration: 2000,
+          })
+        })
     })
     .catch((err) => {
       console.log('postLiftOneInfo err:>> ', err)

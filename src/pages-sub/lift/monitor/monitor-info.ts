@@ -3,12 +3,13 @@ export type btnType = {
   type: maintenanceBtnType
 }
 
-export type maintenanceBtnType = 'info' | 'run' | 'maintenance' | 'breakdown'
+export type maintenanceBtnType = 'run' | 'maintenance' | 'breakdown' | 'warning'
 export enum maintenanceBtnEnum {
-  info = 'info',
+  // info = 'info',
   run = 'run',
   maintenance = 'maintenance',
   breakdown = 'breakdown',
+  warning = 'warning',
 }
 
 export const monitorInfo = {
@@ -28,7 +29,7 @@ export const runInfoText = {
   floor: '当前楼层',
   distance: '运行距离',
   maxSpeed: '最大运行速度',
-  gmt: '状态时间',
+  gmt: '最新推送时间',
   doorTimes: '当天累计开关门次数',
   runningUpTimes: '当天累计向上运行次数',
   runningDownTimes: '当天累计向下运行次数',
@@ -66,13 +67,17 @@ export const showInfo = [
 
 export const btnListData = [
   {
-    name: '电梯信息',
-    type: maintenanceBtnEnum.info,
-  },
-  {
     name: '运行统计',
     type: maintenanceBtnEnum.run,
   },
+  {
+    name: '预警记录',
+    type: maintenanceBtnEnum.warning,
+  },
+  // {
+  //   name: '电梯信息',
+  //   type: maintenanceBtnEnum.info,
+  // },
   {
     name: '维保记录',
     type: maintenanceBtnEnum.maintenance,

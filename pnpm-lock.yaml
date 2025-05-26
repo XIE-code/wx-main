@@ -77,6 +77,9 @@ importers:
       wot-design-uni:
         specifier: ^1.8.0
         version: 1.8.0(vue@3.4.21(typescript@5.7.2))
+      wx-mqtt:
+        specifier: ^1.0.1
+        version: 1.0.1
       z-paging:
         specifier: ^2.8.4
         version: 2.8.4
@@ -5724,6 +5727,9 @@ packages:
         optional: true
       utf-8-validate:
         optional: true
+
+  wx-mqtt@1.0.1:
+    resolution: {integrity: sha512-XM+GPXu+MGWxaLVaXv52J9vqaLng/jMZ3aRVjM64Cs+vmha//Hlo4UXb3CVlhVRBtJK+lmeQ8KAOYEdmge9tuA==}
 
   xhr@2.6.0:
     resolution: {integrity: sha512-/eCGLb5rxjx5e3mF1A7s+pLlR6CGyqWN91fv1JgER5mVWg1MZmlhBvy9kjcsOdRk8RrIujotWyJamfyrp+WIcA==}
@@ -12777,6 +12783,8 @@ snapshots:
   ws@7.5.10: {}
 
   ws@8.18.0: {}
+
+  wx-mqtt@1.0.1: {}
 
   xhr@2.6.0:
     dependencies:

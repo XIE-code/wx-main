@@ -229,7 +229,8 @@ const elevatorList = reactive([
     id: 2,
     name: '档案资料',
     url: svgStatic.files,
-    path: liftListPage + '?flag=file',
+    // path: liftListPage + '?flag=file',
+    path: liftListPage + '?flag=monitor',
   },
   {
     id: 3,

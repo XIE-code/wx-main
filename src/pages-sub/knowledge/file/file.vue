@@ -40,7 +40,7 @@
           size="large"
           :title="item.title"
           :key="idx"
-          icon="file-pdf"
+          :icon="getFileIcon(item.filePath)"
           custom-icon-class="item-icon"
           custom-title-class="item-title"
           custom-value-class="item-value"
@@ -127,23 +127,65 @@ function handleSearch() {
   console.log('触发搜索事件 :>> ')
 }
 
-const handleClickFile = (item: IKnowledgeDocumentListResponse) => {
-  console.log('1 :>> ', 1)
-  // #ifdef MP-WEIXIN
-  wx.downloadFile({
-    // 示例 url，并非真实存在
-    url: SERVER_BASEURL + item.filePath,
-    success: function (res) {
-      const filePath = res.tempFilePath
-      wx.openDocument({
-        filePath,
-        success: function (res) {
-          console.log('打开文档成功')
+const handleClickFile = async (item: IKnowledgeDocumentListResponse) => {
+  if (!item.filePath) {
+    uni.showToast({ title: '文件路径无效', icon: 'none' })
+    return
+  }
+
+  const fileUrl = item.filePath.startsWith('http')
+    ? item.filePath
+    : `${SERVER_BASEURL}${item.filePath}`
+
+  try {
+    uni.showLoading({ title: '加载中...', mask: true })
+
+    const { tempFilePath } = await new Promise<UniApp.DownloadSuccessData>((resolve, reject) => {
+      uni.downloadFile({
+        url: fileUrl,
+        success: resolve,
+        fail: reject,
+      })
+    })
+
+    await new Promise((resolve, reject) => {
+      uni.openDocument({
+        filePath: tempFilePath,
+        success: resolve,
+        fail: (err) => {
+          console.error('打开文档失败:', err)
+          reject(new Error('无法打开文件'))
         },
       })
-    },
-  })
-  // #endif
+    })
+  } catch (error) {
+    uni.showToast({
+      title: error.message || '文件处理失败',
+      icon: 'none',
+    })
+  } finally {
+    uni.hideLoading()
+  }
+}
+
+// 文件类型图标映射
+const getFileIcon = (filePath: string) => {
+  const ext = filePath?.split('.').pop()?.toLowerCase()
+  switch (ext) {
+    case 'pdf':
+      return 'file-pdf'
+    case 'doc':
+    case 'docx':
+      return 'file-word'
+    case 'xls':
+    case 'xlsx':
+      return 'file-excel'
+    case 'ppt':
+    case 'pptx':
+      return 'file-powerpoint'
+    default:
+      return 'file-unknown'
+  }
 }
 </script>
 
