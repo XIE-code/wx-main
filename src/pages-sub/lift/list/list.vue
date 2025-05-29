@@ -110,7 +110,7 @@ postLiftList({
 
 /* 根据 is_online 获取颜色、文字 */
 const getItemOnline = (item: ILiftListResponse, type: 'color' | 'text' | 'class' | 'icon') => {
-  const isOnline = item.isOnline === '1'
+  const isOnline = item.isOnline == '1'
   switch (type) {
     case 'color':
       return isOnline ? 'rgb(83, 157, 243)' : 'rgb(171, 171, 171)'

@@ -55,6 +55,19 @@
           </button>
           <view>当前位置： {{ currentPosition.address }}</view>
         </view>
+
+        <view v-if="maintenance.isMaintain === 2" class="clock-in">
+          <maintenance-table
+            :id="id"
+            :showSelectColumn="false"
+            :showSelectButtons="false"
+            @changeState="
+              () => {
+                isMaintainingTableState = false
+              }
+            "
+          ></maintenance-table>
+        </view>
         <!-- 	维保状态,1：待维保， 2：已维保 ：3：进行中：4：逾期签到   -->
         <!-- <view v-else-if="maintenance.isMaintain === 1" class="clock-in"> -->
         <view v-else-if="maintenance.isMaintain === 3" class="clock-in">
@@ -102,28 +115,69 @@
             <text>维保签名：</text>
             <view
               class="signature-box"
-              @click.stop="focusSignature"
+              @click.stop="openSignaturePopup"
               :style="{
                 width: '100%',
                 height: '500rpx',
                 border: isSignatureFocused ? '2px solid #4a90e2' : '2px solid #cccccc',
                 borderRadius: '10rpx',
                 backgroundColor: '#f5f5f5',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#999',
               }"
             >
-              <jp-signature ref="signatureRef"></jp-signature>
+              <template v-if="signatureImg">
+                <image :src="signatureImg" class="signature-img" mode="aspectFit" />
+              </template>
+              <template v-else>点击此处签名</template>
+              <!-- <jp-signature ref="signatureRef"></jp-signature> -->
             </view>
-            <view class="signature-btn-list">
+            <!-- 维保弹窗签名区域 -->
+            <view v-if="popupVisible" class="popup-mask">
+              <view class="popup-content">
+                <text class="popup-title">维保签名</text>
+
+                <!-- 维保签名控件区域 -->
+                <JpSignature
+                  ref="signatureRef"
+                  canvasId="signCanvas"
+                  :width="canvasWidth"
+                  :height="canvasHeight"
+                  :lineColor="'#000'"
+                  :lineWidth="4"
+                />
+
+                <!-- 维保操作按钮 -->
+                <view class="popup-actions">
+                  <button @click="cancelSignature" style="width: 200rpx; height: 80rpx">
+                    取消
+                  </button>
+                  <button type="warn" @click="undo" style="width: 200rpx; height: 80rpx">
+                    撤消
+                  </button>
+                  <button
+                    type="primary"
+                    @click="confirmSignature"
+                    style="width: 200rpx; height: 80rpx"
+                  >
+                    确认
+                  </button>
+                </view>
+              </view>
+            </view>
+            <!-- <view class="signature-btn-list">
               <button class="btn-clear" @click="clear">清空</button>
               <button class="btn-reset" @click="undo">撤消</button>
               <button class="btn-save" @click="save">保存</button>
-            </view>
+            </view> -->
 
             <!-- 新增物业签名模块 -->
             <text>物业签名：</text>
             <view
               class="signature-box"
-              @click.stop="focusPropertySignature"
+              @click.stop="openPropertySignaturePopup"
               :style="{
                 width: '100%',
                 height: '500rpx',
@@ -132,13 +186,51 @@
                 backgroundColor: '#f5f5f5',
               }"
             >
-              <jp-signature ref="propertySignatureRef"></jp-signature>
+              <!-- <jp-signature ref="propertySignatureRef"></jp-signature> -->
+              <template v-if="propertySignatureImg">
+                <image :src="propertySignatureImg" class="signature-img" mode="aspectFit" />
+              </template>
+              <template v-else>点击此处签名</template>
             </view>
-            <view class="signature-btn-list">
+            <!-- 物业签名弹窗区域 -->
+            <view v-if="propertyPopupVisible" class="popup-mask">
+              <view class="popup-content">
+                <text class="popup-title">物业签名</text>
+
+                <!-- 物业签名控件区域 -->
+                <JpSignature
+                  ref="propertySignatureRef"
+                  canvasId="propertySignCanvas"
+                  :width="canvasWidth"
+                  :height="canvasHeight"
+                  :lineColor="'#000'"
+                  :lineWidth="4"
+                />
+
+                <!-- 物业操作按钮 -->
+                <view class="popup-actions">
+                  <button @click="cancelPropertySignature" style="width: 200rpx; height: 80rpx">
+                    取消
+                  </button>
+                  <button type="warn" @click="undoProperty" style="width: 200rpx; height: 80rpx">
+                    撤消
+                  </button>
+                  <button
+                    type="primary"
+                    @click="confirmPropertySignature"
+                    style="width: 200rpx; height: 80rpx"
+                  >
+                    确认
+                  </button>
+                </view>
+              </view>
+            </view>
+
+            <!-- <view class="signature-btn-list">
               <button class="btn-clear" @click="clearProperty">清空</button>
               <button class="btn-reset" @click="undoProperty">撤消</button>
               <button class="btn-save" @click="saveProperty">保存</button>
-            </view>
+            </view> -->
 
             <text>备注：(选填)</text>
             <textarea
@@ -151,8 +243,6 @@
             <button class="btn-submit" @click="handleSubmit">提交</button>
           </template>
         </view>
-        <!-- 	维保状态,1：待维保， 2：已维保 ：3：进行中：4：逾期签到   -->
-        <view v-else-if="maintenance.isMaintain === 2"></view>
       </view>
     </view>
   </wrapper>
@@ -184,7 +274,76 @@ import dayjs from 'dayjs'
 import { maintenanceImgUploadApi } from '@/common/api'
 import { http } from '@/utils/http'
 
+import { ref, onMounted } from 'vue'
+
+const propertyPopupVisible = ref(false)
+const propertySignatureImg = ref<string>('') // 物业签名图片回显路径
+
+const openPropertySignaturePopup = () => {
+  isPropertySignatureFocused.value = true
+  propertyPopupVisible.value = true
+}
+
+const cancelPropertySignature = () => {
+  propertyPopupVisible.value = false
+  isPropertySignatureFocused.value = false
+  propertySignatureRef.value?.clear()
+}
+
+const confirmPropertySignature = async () => {
+  if (!propertySignatureRef.value) {
+    uniShowToast('签名组件未加载')
+    return
+  }
+
+  propertySignatureRef.value.canvasToTempFilePath({
+    success: (res) => {
+      if (res.tempFilePath) {
+        propertySignatureImg.value = res.tempFilePath
+        propertySignatureValue.value = res.tempFilePath
+        propertyPopupVisible.value = false
+        isPropertySignatureFocused.value = false
+        console.log('propertySignatureImg.value :>> ', propertySignatureImg.value)
+
+        uniShowToast('签名保存成功')
+      } else {
+        uniShowToast('签名图片生成失败')
+      }
+    },
+    fail: () => {
+      uniShowToast('保存签名失败')
+    },
+  })
+}
+
 const id = ref(null)
+
+const popupVisible = ref(false)
+
+const signatureImg = ref<string>('') // 签名图片回显路径
+
+const canvasWidth = ref(0)
+const canvasHeight = ref(0)
+
+onMounted(() => {
+  uni.getSystemInfo({
+    success(res) {
+      canvasWidth.value = res.windowWidth
+      canvasHeight.value = res.windowHeight * 0.8
+    },
+  })
+})
+
+const openSignaturePopup = () => {
+  isSignatureFocused.value = true
+  popupVisible.value = true
+}
+
+const cancelSignature = () => {
+  popupVisible.value = false
+  isSignatureFocused.value = false
+  signatureRef.value?.clear()
+}
 
 // 导航栏
 function handleClickBack() {
@@ -241,32 +400,61 @@ const propertySignatureRef = ref<InstanceType<typeof JpSignature> | null>(null)
 const propertySignatureValue = ref()
 const isPropertySignatureFocused = ref(false)
 
-// 聚焦处理
-const focusPropertySignature = () => {
-  isPropertySignatureFocused.value = true
-}
-
 const remark = ref('')
 
+// 维保签名提交保存
+// const signatureImgRes = await uploadImage(signatureValue.value)
+// const propertySignatureImgRes = await uploadImage(propertySignatureValue.value)
+const confirmSignature = async () => {
+  if (!signatureRef.value) {
+    uniShowToast('签名组件未加载')
+    return
+  }
+  signatureRef.value.canvasToTempFilePath({
+    success: (res) => {
+      if (res.tempFilePath) {
+        signatureImg.value = res.tempFilePath
+        signatureValue.value = res.tempFilePath
+        popupVisible.value = false
+        isSignatureFocused.value = false
+        console.error('signatureImg.value :>> ', signatureImg.value)
+        console.log('confirmSignature :>> ', signatureValue.value)
+
+        uniShowToast('签名保存成功')
+      } else {
+        uniShowToast('签名图片生成失败')
+      }
+    },
+    fail: () => {
+      uniShowToast('保存签名失败')
+    },
+  })
+}
+
 // 保存签名
+// const signatureImgRes = await uploadImage(signatureValue.value)
+// const propertySignatureImgRes = await uploadImage(propertySignatureValue.value)
 const save = () => {
   return new Promise((resolve, reject) => {
     if (!signatureRef.value) {
-      uniShowToast('请先签名')
-      reject(new Error('请先签名'))
-      return
+      uniShowToast('签名组件未加载')
+      return Promise.reject(new Error('签名组件未加载'))
     }
+
     signatureRef.value.canvasToTempFilePath({
-      success: (res) => {
+      success: async (res) => {
         signatureValue.value = res.tempFilePath
+        signatureImg.value = res.tempFilePath // <-- 回显图片设置
         resolve(res)
       },
       fail: (err) => {
+        uniShowToast('保存签名失败')
         reject(err)
       },
     })
   }).finally(() => {
     isSignatureFocused.value = false // 保存后取消聚焦状态
+    popupVisible.value = false // 保存后关闭弹窗
   })
 }
 
@@ -586,7 +774,6 @@ const drawCanvas = () => {
 const handleClearUploadImg = () => {
   hasWatermark.value = false
 }
-
 function uploadImage(filePath: string) {
   const userStore = useUserStore()
   const { token } = userStore.userInfo as unknown as IUserInfo
@@ -622,6 +809,7 @@ function getImgUrl(str) {
 
 // 上传提交信息
 const handleSubmit = async () => {
+  console.log('handleSubmit :>> ')
   if (isNullOrUndefined(watermarkImg.path)) {
     watermarkImg.path = null
     return uniShowToast('请上传图片')
@@ -645,6 +833,7 @@ const handleSubmit = async () => {
   const watermarkImgRes = await uploadImage(watermarkImg.path)
   const signatureImgRes = await uploadImage(signatureValue.value)
   const propertySignatureImgRes = await uploadImage(propertySignatureValue.value)
+
   postMaintenanceSignature({
     id: maintenance.value.id,
     type: 2,
@@ -674,41 +863,6 @@ const handleSubmit = async () => {
     .catch((err) => {
       console.log('propertySignatureImgRes err :>> ', err)
     })
-
-  // try {
-  //   // 并行上传图片
-  //   const [signatureImgRes, propertySignatureImgRes] = await Promise.all([
-  //     uploadImage(signatureValue.value),
-  //     uploadImage(propertySignatureValue.value),
-  //   ])
-
-  //   // 分别提交两种签名
-  //   await Promise.all([
-  //     // 维保人员签名（type=2）
-  //     postMaintenanceSignature({
-  //       id: maintenance.value.id,
-  //       type: 3,
-  //       image: getImgUrl(signatureImgRes),
-  //       clockin_img: getImgUrl(watermarkImgRes),
-  //       remark: remark.value,
-  //     }),
-
-  //     // 物业签名（type=3）
-  //     postMaintenanceSignature({
-  //       id: maintenance.value.id,
-  //       type: ,
-  //       image: getImgUrl(propertySignatureImgRes),
-  //       remark: remark.value,
-  //     }),
-  //   ])
-
-  //   // 提交成功后状态更新
-  //   maintenance.value.isMaintain = 2
-  //   uni.showToast({ title: '提交成功' })
-  // } catch (err) {
-  //   console.error('提交失败:', err)
-  //   uni.showToast({ title: '提交失败，请重试', icon: 'none' })
-  // }
 
   console.log('signatureValue :>> ', signatureValue.value)
 }
@@ -836,10 +990,11 @@ $rpx-92: px2rpx(92);
       }
 
       .signature-box {
-        @extend %flex-center;
-        width: 100%;
-        height: 100%;
+        height: 800rpx;
         aspect-ratio: 1 / 1;
+        overflow: hidden;
+        background: $color-white;
+        border: $rpx-1 solid $color-primary;
         border-radius: $rpx-10;
       }
 
@@ -910,5 +1065,59 @@ $rpx-92: px2rpx(92);
 
     // 已完成
   }
+}
+
+.signature-box {
+  margin-top: 20rpx;
+}
+
+.popup-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 999;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+.popup-content {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+
+  background: #fff;
+  border-top-left-radius: 20rpx;
+  border-top-right-radius: 20rpx;
+  padding: 20rpx;
+  display: flex;
+  flex-direction: column; // 设置为垂直布局
+  justify-content: space-between; // 使元素在垂直方向上均匀分布
+}
+.popup-title {
+  font-size: 36rpx;
+  font-weight: bold;
+  margin-bottom: 20rpx;
+  text-align: center;
+}
+
+.popup-actions {
+  display: flex;
+  justify-content: space-around;
+  margin-top: 20rpx;
+}
+.signature-container {
+  flex: 1; // 让签名区域占据剩余空间
+  border: 1px solid #ccc;
+  border-radius: 10rpx;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.signature-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain; // 确保图片按比例显示
 }
 </style>

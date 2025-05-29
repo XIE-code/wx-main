@@ -222,15 +222,28 @@ export default {
   // #endif
   // #ifndef APP-PLUS
   async mounted() {
+     // 获取系统信息
+      const systemInfo = await new Promise((resolve, reject) => {
+        uni.getSystemInfo({
+          success: resolve,
+          fail: reject
+        })
+      })
+      // 计算 canvasHeight，这里取屏幕高度的 80%，可按需调整
+      this.canvasHeight = systemInfo.windowHeight * 0.82
+      console.log('计算后的 canvasHeight:', this.canvasHeight);
     if (this.beforeDelay) {
       await sleep(this.beforeDelay)
     }
     const config = await this.getContext()
+     // 显式设置高度
+  config.height = this.canvasHeight; 
     this.signature = new Signature(config)
     this.canvasEl = this.signature.canvas.get('el')
     this.offscreenWidth = this.canvasWidth = this.signature.canvas.get('width')
     this.offscreenHeight = this.canvasHeight = this.signature.canvas.get('height')
-
+// 保持初始计算的高度
+  this.offscreenHeight = this.canvasHeight;
     this.stopWatch = this.$watch(
       'param',
       (v) => {
@@ -240,6 +253,7 @@ export default {
         immediate: true,
       },
     )
+     this.$emit('ready')
   },
   // #endif
   // #ifndef APP-PLUS
@@ -354,6 +368,10 @@ export default {
       this.rempty += 1
       // #endif
       // #ifndef APP-VUE || APP-NVUE
+        if (!this.signature) {
+      console.warn('signature instance is not initialized, returning signature as empty');
+      return true;
+    }
       return this.signature.isEmpty()
       // #endif
     },
@@ -433,6 +451,16 @@ export default {
       // #endif
     },
     canvasToTempFilePath(param = {}) {
+ // 检查 this.signature 是否为 null 或 undefined
+    if (!this.signature) {
+      console.error('签名实例未初始化'+this.signature)
+      if (param.fail) {
+        param.fail(new Error('签名实例未初始化---------'))
+      }
+      return
+    }
+
+
       const isEmpty = this.isEmpty()
       // #ifdef APP-NVUE
       this.$refs.webview.evalJS(`save(${JSON.stringify(param)})`)
@@ -645,6 +673,7 @@ export default {
 <script module="sign" lang="renderjs">
 import sign from './render'
 export default sign
+
 </script>
 <!-- #endif -->
 <style lang="scss">

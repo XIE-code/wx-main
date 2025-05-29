@@ -261,6 +261,23 @@ const getMaintenanceList = () => {
     .then((result) => {
       todoList.value = result.list
       count.value = result.count
+      // 获取当前日期
+      const currentDate = dayjs().format('YYYY-MM-DD')
+      // 获取本地存储中上次显示提示的日期
+      const lastShownDate = uni.getStorageSync('lastShownMaintenanceDate')
+      if (currentDate !== lastShownDate) {
+        // 显示弹窗
+        uni.showModal({
+          title: '今日维保提示',
+          content: `今日需要维保电梯的数量为：${count.value},请及时完成维保任务。`,
+          showCancel: false,
+          confirmText: '关闭',
+          success: () => {
+            // 弹窗关闭后，设置本地存储标识为当前日期
+            uni.setStorageSync('lastShownMaintenanceDate', currentDate)
+          },
+        })
+      }
     })
     .catch((err) => {
       console.log('postMaintenanceList err :>> ', err)
@@ -292,6 +309,7 @@ const handleSignIn = (todo: IMaintenanceItem) => {
 onLoad(() => {
   uni.hideTabBar()
   connectToMQTT()
+  getMaintenanceList() // 页面加载时调用接口
 })
 
 onShow(() => {

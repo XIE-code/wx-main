@@ -10,7 +10,7 @@
 <template>
   <view class="table-container">
     <wd-table border :data="maintenanceList" height="100%" fixed custom-class="custom-maintenance">
-      <wd-table-col fixed align="center" width="13%" prop="pillType" label="选择">
+      <wd-table-col fixed align="center" prop="pillType" label="选择" v-if="showSelectColumn">
         <template #value="{ row }">
           <wd-checkbox
             :disabled="[1, 4].includes(row.pillType)"
@@ -21,24 +21,26 @@
           ></wd-checkbox>
         </template>
       </wd-table-col>
-      <wd-table-col align="center" width="13%" prop="index" label="序号"></wd-table-col>
-      <wd-table-col
-        align="center"
-        width="22%"
-        fixed
-        prop="projectContent"
-        label="维保项目名称"
-      ></wd-table-col>
-      <wd-table-col
-        align="center"
-        width="22%"
-        prop="projectSyn"
-        label="维保备注信息"
-      ></wd-table-col>
+      <wd-table-col align="center" prop="index" label="序号" width="50"></wd-table-col>
+      <wd-table-col align="center" prop="projectContent" label="维保项目名称">
+        <template #value="{ row }">
+          <wd-tooltip :content="row.projectContent.toString()">
+            <!-- 添加类名，用于样式控制 -->
+            <view class="truncate-cell">{{ row.projectContent }}</view>
+          </wd-tooltip>
+        </template>
+      </wd-table-col>
+      <wd-table-col align="center" prop="projectSyn" label="维保备注信息">
+        <template #value="{ row }">
+          <wd-tooltip :content="row.projectSyn.toString()">
+            <!-- 添加类名，用于样式控制 -->
+            <view class="truncate-cell">{{ row.projectSyn }}</view>
+          </wd-tooltip>
+        </template>
+      </wd-table-col>
       <wd-table-col
         custom-class="custom-operation"
         align="center"
-        width="30%"
         prop="pillRemark"
         label="维保项目信息"
       >
@@ -61,13 +63,16 @@
           </view>
           <view v-else-if="row.pillType === 1">已完成</view>
           <view v-else-if="row.pillType === 4">
-            {{ row.pillRemark }}
+            <wd-tooltip :content="row.pillRemark.toString()">
+              <!-- 添加类名，用于样式控制 -->
+              <view class="truncate-cell">{{ row.pillRemark }}</view>
+            </wd-tooltip>
           </view>
         </template>
       </wd-table-col>
     </wd-table>
     <view class="footer">
-      <view>
+      <view v-if="showSelectButtons">
         <wd-checkbox
           @change="handleCheckboxAllChange"
           checked-color="rgb(83, 157, 243)"
@@ -88,6 +93,7 @@
       custom-style="background:rgb(83, 157, 243);color:white;"
       type="primary"
       @click="handleClickSubmit"
+      v-if="showSelectButtons"
     >
       确认
     </wd-button>
@@ -103,6 +109,7 @@ import { http } from '@/utils/http'
 /* service */
 import { maintenanceInfo } from './info'
 import { uniShowToast } from '@/utils/tools'
+import { defineProps } from 'vue'
 
 const themeVars = reactive({
   buttonPrimaryBgColor: '#07c160',
@@ -121,8 +128,18 @@ const total = ref(maintenanceList.value.length)
 
 const props = defineProps({
   id: {
-    type: Number,
-    default: null,
+    type: [Number, String],
+    required: true,
+  },
+  // 控制选择列的显示
+  showSelectColumn: {
+    type: Boolean,
+    default: true,
+  },
+  // 控制全选和确认按钮的显示
+  showSelectButtons: {
+    type: Boolean,
+    default: true,
   },
 })
 
@@ -304,6 +321,13 @@ $rpx-92: px2rpx(92);
         flex-direction: row;
         gap: $rpx-2;
       }
+      // 设置表格单元格样式
+      &.custom-table-row {
+        line-height: 1.5;
+        height: 60px;
+        white-space: normal;
+        word-wrap: break-word;
+      }
     }
   }
 
@@ -319,5 +343,17 @@ $rpx-92: px2rpx(92);
       }
     }
   }
+}
+
+/* 截断样式 */
+.truncate-cell {
+  overflow: hidden; /* 隐藏超出部分 */
+  text-overflow: ellipsis; /* 文本超出用省略号表示 */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2; /* 限制显示的行数 */
+  max-width: 100%; /* 最大宽度为单元格宽度 */
+  max-height: 3em; /* 最大高度，根据 line-height 调整 */
+  line-height: 1.5em;
 }
 </style>
