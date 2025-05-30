@@ -19,3 +19,5 @@ export const maintenanceSignatureApi = '/maint/signature' // 维保订单签字
 export const maintenanceListApi = '/maint/main_order' // 维保工单列表
 export const maintenanceFaultListApi = '/maint/fault_order' // 维保工单列表
 export const maintenanceSignInApi = '/maint/sign_in' // 维保签到
+
+export const TodayMaintenanceApi = '/maint/fault_today' // 今日维保清单

@@ -434,9 +434,23 @@ const connectToMQTT = () => {
   })
 
   client.on('message', (topic, message) => {
-    const data = JSON.parse(message.toString())
-    runInfo.value = data
-    console.log(`[MQTT] 📩 接收到消息：${topic} - ${message.toString()}`)
+    try {
+      const newData = JSON.parse(message.toString())
+      // 遍历新数据，若值不为空则更新，否则保持原值
+      for (const key in newData) {
+        // 修改此处，使用 Object.prototype.hasOwnProperty.call
+        if (
+          Object.prototype.hasOwnProperty.call(newData, key) &&
+          newData[key] !== null &&
+          newData[key] !== undefined
+        ) {
+          runInfo.value[key] = newData[key]
+        }
+      }
+      console.log(`[MQTT] 📩 接收到消息：${topic} - ${message.toString()}`)
+    } catch (error) {
+      console.error('[MQTT] ❌ 解析消息失败:', error)
+    }
   })
 
   client.on('close', () => {
