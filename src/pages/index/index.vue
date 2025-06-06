@@ -310,13 +310,13 @@ const todayMaintenanceList = () => {
 }
 
 watch(faultDataList, (list) => {
-  if (list.length > 0 && !hasShownModalToday()) {
+  if (list.length >= 0 && !hasShownModalToday()) {
     const content = list
       .map((item, index) => {
         return `电梯名称：${item.elevatorName}\n故障描述：${item.faultSyn}\n故障次数：${item.faultCount}`
       })
       .join('\n\n')
-    const title = `今日故障电梯数量：${list.length}`
+    const title = `今天重点排查项目：${list.length}项`
 
     uni.showModal({
       title,
@@ -356,10 +356,6 @@ const handleSignIn = (todo: IMaintenanceItem) => {
 onLoad(() => {
   uni.hideTabBar()
   connectToMQTT()
-  todayMaintenanceList() // 获取今日维保列表
-})
-
-onShow(() => {
   todayMaintenanceList() // 获取今日维保列表
 })
 </script>

@@ -2,7 +2,7 @@
 {
   layout: 'default',
   style: {
-    navigationBarTitleText: '电梯监控',
+    navigationBarTitleText: '电梯监控2',
   },
 }
 </route>
@@ -17,7 +17,7 @@
         :size="px2rpx(24)"
         color="white"
       ></wd-icon>
-      <view class="title">电梯监控</view>
+      <view class="title">{{ liftInfo.name }}</view>
     </view>
     <!-- 页面内容区域 -->
     <view class="content">
@@ -26,13 +26,28 @@
           {{ liftInfo.isOnline == '1' ? '在线' : '离线' }}
         </view>
         <view class="header">
-          <view class="img">
+          <view>
+            <text>运行方向</text>
+            <view class="custom-view-button">
+              {{ getRunInfo('direction') || '停止' }}
+            </view>
+          </view>
+
+          <ElevatorComponent :elevatorData="elevatorData" @updateRequest="fetchData" />
+          <view>
+            <span style="white-space: nowrap">所在楼层</span>
+            <view class="custom-view-button-right">
+              {{ getRealFloor(runInfo.floor) || '1' }}
+            </view>
+          </view>
+
+          <!-- <view class="img">
             <wd-img width="100%" height="100%" :src="imageStatic.lift" />
             <view class="img-floor-num">
               <text ref="imgFloor" class="img-floor-text">{{ getRealFloor(runInfo.floor) }}</text>
             </view>
-          </view>
-          <view class="head-info">
+          </view> -->
+          <!-- <view class="head-info">
             <view class="head-info-top">
               <text class="info-name">{{ liftInfo.name }}</text>
               <text class="info-project">项目:</text>
@@ -48,7 +63,7 @@
                 <view class="run-bar-txt">{{ item.text }}</view>
               </view>
             </view>
-          </view>
+          </view> -->
         </view>
 
         <!-- 按钮列表区域 -->
@@ -146,6 +161,8 @@ import { ILiftOneInfoResponse } from '@/pages-sub/service/lift/type'
 import { px2rpx } from '@/utils/tools'
 /* constant */
 import { COLOR_SECONDARY } from '@/common/constant'
+
+import ElevatorComponent from '@/pages-sub/lift/monitor/elevatorComponent.vue'
 import {
   btnListData,
   btnType,
@@ -175,6 +192,14 @@ const liftInfo = ref<Partial<ILiftOneInfoResponse>>({
 const runInfo = ref(runInfoData)
 // 定义楼层列表响应式变量
 const floorList = ref([])
+
+// 定义 elevatorData 响应式变量，将 runInfo 中的数据传递给它
+const elevatorData = computed(() => ({
+  doorStatus: runInfo.value.status === 'stop' ? 'running' : 'door', // 根据运行状态判断门状态
+  targetFloor: runInfo.value.floor || runInfo.value.floorEnd || '',
+  direction: runInfo.value.direction || '', // 运行方向
+  isMoving: runInfo.value.status === 'running', // 是否正在移动
+}))
 
 // const getRealFloor = (floor: number) => {
 //   if (floor === null) return ''
@@ -320,7 +345,7 @@ const handleClickBtn = (item: any) => {
   if (item.type === 'maintenance') {
     http
       .post('/maint/maint_info', { elevator_id: liftInfo.value.elevatorId, limit: 10 })
-      .then((res) => {
+      .then((res: any) => {
         console.log('maint_info res :>> ', res)
 
         res.list.forEach((element) => {
@@ -352,7 +377,6 @@ const handleClickBtn = (item: any) => {
         errorList.value = res.list
       })
   }
-
   if (item.type === 'warning') {
     http.post('/EarlyWarning/list', { register_code: liftInfo.value.registerCode }).then((res) => {
       console.log(res)
@@ -448,6 +472,8 @@ const connectToMQTT = () => {
         }
       }
       console.log(`[MQTT] 📩 接收到消息：${topic} - ${message.toString()}`)
+      console.log('[MQTT] 更新后的 runInfo 值:', runInfo.value)
+      console.log('floorStart:', runInfo.value.floorStart)
     } catch (error) {
       console.error('[MQTT] ❌ 解析消息失败:', error)
     }
@@ -574,86 +600,147 @@ $rpx-60: px2rpx(60);
       background-color: rgb(171, 171, 171);
     }
 
+    // .header {
+    //   @extend %flex-center;
+    //   gap: $rpx-6;
+    //   justify-content: space-between;
+    //   height: 30vh;
+
+    //   .img {
+    //     position: relative;
+    //     flex: 1;
+    //     height: 100%;
+
+    //     .img-floor-num {
+    //       position: absolute;
+    //       top: $rpx-5;
+    //       left: 50%;
+    //       transform: translateX(calc(-50%));
+
+    //       .img-floor-text {
+    //         position: relative;
+    //         font-size: $rpx-10;
+
+    //         color: red;
+    //         transition: all 1.3s;
+    //       }
+    //     }
+    //   }
+
+    //   .head-info {
+    //     @extend %flex-column;
+    //     flex: 2;
+    //     gap: $rpx-6;
+    //     justify-content: space-between;
+    //     height: 100%;
+    //     // border: $rpx-1 solid $color-primary;
+
+    //     .head-info-top {
+    //       @extend %flex-column;
+    //       gap: $rpx-6;
+
+    //       .info-name {
+    //         @extend %font-size-lg;
+    //         font: bold;
+    //       }
+
+    //       .info-project,
+    //       .info-code {
+    //         @extend %font-size;
+    //       }
+    //     }
+
+    //     .info-decoration {
+    //       width: 100%;
+    //       height: $rpx-32;
+    //       background: whitesmoke;
+    //     }
+
+    //     .run-bar {
+    //       @extend %flex-center;
+    //       gap: $rpx-6;
+
+    //       .run-bar-item {
+    //         @extend %flex-column;
+    //         gap: $rpx-6;
+    //         align-items: center;
+    //         width: 100%;
+    //         height: 100%;
+    //         // border: $rpx-1 solid $color-primary;
+
+    //         .run-bar-img {
+    //           @extend %font-size;
+    //         }
+
+    //         .run-bar-data {
+    //           @extend %font-size-lg;
+    //         }
+
+    //         .run-bar-view {
+    //           @extend %font-size-xl;
+    //         }
+    //       }
+    //     }
+    //   }
+    // }
     .header {
       @extend %flex-center;
-      gap: $rpx-6;
       justify-content: space-between;
-      height: 30vh;
+      align-items: center; // 垂直居中
+      background: #faf0e6;
+      .custom-view-button {
+        // 自定义宽度，实现长方形效果
+        width: 100rpx;
+        // 自定义高度
+        height: 80rpx;
+        // 绿色背景
+        background-color: #07c160;
+        // 文字颜色
+        color: white;
+        // 文字居中
+        text-align: center;
+        // 垂直居中
+        line-height: 70rpx;
+        // 去除圆角，保持长方形
+        border-radius: 0;
+        margin-right: 20rpx;
+        border-radius: 80%;
+        // 鼠标指针样式
+        cursor: pointer;
+        box-shadow:
+          rgba(0, 0, 0, 0.3) 0px 19px 38px,
+          rgba(0, 0, 0, 0.22) 0px 15px 12px;
+        transition: transform 0.3s ease; // 添加过渡效果，使放大更平滑
 
-      .img {
-        position: relative;
-        flex: 1;
-        height: 100%;
-
-        .img-floor-num {
-          position: absolute;
-          top: $rpx-5;
-          left: 50%;
-          transform: translateX(calc(-50%));
-
-          .img-floor-text {
-            position: relative;
-            font-size: $rpx-10;
-
-            color: red;
-            transition: all 1.3s;
-          }
+        &:hover {
+          transform: scale(1.2); // 悬停时放大到 1.1 倍
         }
       }
+      .custom-view-button-right {
+        margin-left: 20rpx; // 最后一个按钮去除右边距
+        // 自定义宽度，实现长方形效果
+        width: 100rpx;
+        // 自定义高度
+        height: 80rpx;
+        // 绿色背景
+        background-color: #00bbff;
+        // 文字颜色
+        color: #ffffff;
+        // 文字居中
+        text-align: center;
+        // 垂直居中
+        line-height: 70rpx;
+        // 去除圆角，保持长方形
+        border-radius: 80%;
+        // 鼠标指针样式
+        cursor: pointer;
+        box-shadow:
+          rgba(0, 0, 0, 0.3) 0px 19px 38px,
+          rgba(0, 0, 0, 0.22) 0px 15px 12px;
+        transition: transform 0.3s ease; // 添加过渡效果，使放大更平滑
 
-      .head-info {
-        @extend %flex-column;
-        flex: 2;
-        gap: $rpx-6;
-        justify-content: space-between;
-        height: 100%;
-        // border: $rpx-1 solid $color-primary;
-
-        .head-info-top {
-          @extend %flex-column;
-          gap: $rpx-6;
-
-          .info-name {
-            @extend %font-size-lg;
-            font: bold;
-          }
-
-          .info-project,
-          .info-code {
-            @extend %font-size;
-          }
-        }
-
-        .info-decoration {
-          width: 100%;
-          height: $rpx-32;
-          background: whitesmoke;
-        }
-
-        .run-bar {
-          @extend %flex-center;
-          gap: $rpx-6;
-
-          .run-bar-item {
-            @extend %flex-column;
-            gap: $rpx-6;
-            align-items: center;
-            width: 100%;
-            height: 100%;
-            // border: $rpx-1 solid $color-primary;
-
-            .run-bar-img {
-              @extend %font-size;
-            }
-
-            .run-bar-data {
-              @extend %font-size-lg;
-            }
-
-            .run-bar-view {
-              @extend %font-size-xl;
-            }
-          }
+        &:hover {
+          transform: scale(1.2); // 悬停时放大到 1.1 倍
         }
       }
     }

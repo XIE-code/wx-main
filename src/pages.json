@@ -182,6 +182,10 @@
           }
         },
         {
+          "path": "lift/monitor/elevatorComponent",
+          "type": "page"
+        },
+        {
           "path": "lift/monitor/monitor copy",
           "type": "page",
           "layout": "default",
@@ -194,7 +198,7 @@
           "type": "page",
           "layout": "default",
           "style": {
-            "navigationBarTitleText": "电梯监控"
+            "navigationBarTitleText": "电梯监控2"
           }
         },
         {

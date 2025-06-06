@@ -45,6 +45,8 @@ export const runInfoData = {
   doorTimes: null, // 当天累计开关门次数
   runningUpTimes: null, // 当天累计向上运行次数
   runningDownTimes: null, // 当天累计向下运行次数
+  floorStart: null, // 起始楼层
+  floorEnd: null, // 结束楼层
 }
 
 export const showInfo = [
