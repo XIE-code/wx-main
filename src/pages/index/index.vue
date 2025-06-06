@@ -110,6 +110,16 @@
         </view>
       </view>
     </view>
+    <!-- 新增故障信息列表 -->
+    <!-- <view class="fault-info-list">
+      <text class="fault-info-title">故障信息列表</text>
+      <view v-for="(item, index) in faultDataList" :key="item.repairId" class="fault-info-item">
+        <view>序号：{{ index + 1 }}</view>
+        <view>电梯名称：{{ item.elevatorName }}</view>
+        <view>故障描述：{{ item.faultSyn }}</view>
+        <view>故障次数：{{ item.faultCount }}</view>
+      </view>
+    </view> -->
   </wrapper>
   <xmTabbar></xmTabbar>
 </template>
@@ -118,14 +128,14 @@
 /* components */
 import xmTabbar from '@/components/xm-tabbar/xm-tabbar.vue'
 import Wrapper from '@/layouts/wrapper.vue'
-import dayjs from 'dayjs'
 /* tools */
 import { px2rpx } from '@/utils/tools'
 /* svg,image */
 import { svgStatic, imageStatic } from '@/common/static'
 /* api */
 import mqtt from 'mqtt/dist/mqtt'
-import { postMaintenanceList } from '@/service/maintenance/maintenance'
+
+import { getTodayMaintenance } from '@/service/maintenance/maintenance'
 import type { IMaintenanceItem, isMaintainType } from '@/service/maintenance/type'
 import {
   knowledgeCompanyPage,
@@ -135,7 +145,7 @@ import {
   signInPage,
   forewarningPage,
 } from '@/common/pages'
-
+import { ref, watch } from 'vue'
 defineOptions({
   name: 'Home',
 })
@@ -250,39 +260,76 @@ const count = ref(0)
 const faultCount = ref(0)
 const todoList = ref<IMaintenanceItem[]>([])
 
-/* TODO: 下拉加载 */
-const getMaintenanceList = () => {
-  // 获取维保列表
-  postMaintenanceList({
-    time: dayjs().format('YYYY-MM-DD'),
-    limit: 99,
-    page: 1,
-  })
+// 定义故障数据类型
+interface FaultData {
+  elevator_name: string
+  fault_syn: string
+  fault_count: number
+}
+
+// 定义存储故障数据列表的响应式变量
+const faultDataList = ref<FaultData[]>([])
+
+// 获取当前的日期，格式设置为 'YYYY-MM-DD'
+const getCurrentDate = () => {
+  const date = new Date()
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, '0') // 月份从0开始，所以需要加1
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+// 检查今天是否显示过弹窗
+const hasShownModalToday = () => {
+  const lastShowDate = uni.getStorageSync('lastFaultModalShowDate')
+  const currentDate = getCurrentDate()
+  return lastShowDate === currentDate
+}
+// 记录弹窗显示日期
+const recordModalShowDate = () => {
+  const currentDate = getCurrentDate()
+  uni.setStorageSync('lastFaultModalShowDate', currentDate)
+}
+
+/* 获取维保列表 */
+const todayMaintenanceList = () => {
+  getTodayMaintenance()
     .then((result) => {
-      todoList.value = result.list
-      count.value = result.count
-      // 获取当前日期
-      const currentDate = dayjs().format('YYYY-MM-DD')
-      // 获取本地存储中上次显示提示的日期
-      const lastShownDate = uni.getStorageSync('lastShownMaintenanceDate')
-      if (currentDate !== lastShownDate) {
-        // 显示弹窗
-        uni.showModal({
-          title: '今日维保提示',
-          content: `今日需要维保电梯的数量为：${count.value},请及时完成维保任务。`,
-          showCancel: false,
-          confirmText: '关闭',
-          success: () => {
-            // 弹窗关闭后，设置本地存储标识为当前日期
-            uni.setStorageSync('lastShownMaintenanceDate', currentDate)
-          },
-        })
+      // 假设 result 是包含故障数据列表的对象，需根据实际返回结构调整
+      if (Array.isArray(result)) {
+        faultDataList.value = result.map((item) => ({
+          elevatorName: item.elevatorName,
+          faultCount: item.faultCount,
+          faultSyn: item.faultSyn,
+        }))
       }
+      console.log('故障数据列表', faultDataList.value)
     })
     .catch((err) => {
-      console.log('postMaintenanceList err :>> ', err)
+      console.log('获取故障数据列表失败 :>> ', err)
     })
 }
+
+watch(faultDataList, (list) => {
+  if (list.length >= 0 && !hasShownModalToday()) {
+    const content = list
+      .map((item, index) => {
+        return `电梯名称：${item.elevatorName}\n故障描述：${item.faultSyn}\n故障次数：${item.faultCount}`
+      })
+      .join('\n\n')
+    const title = `今天重点排查项目：${list.length}项`
+
+    uni.showModal({
+      title,
+      content,
+      showCancel: false,
+      success: (res) => {
+        if (res.confirm) {
+          recordModalShowDate() // 记录弹窗显示日期
+        }
+      },
+    })
+  }
+})
 
 /* maintenanceType */
 type itemType = 'color' | 'text'
@@ -309,11 +356,7 @@ const handleSignIn = (todo: IMaintenanceItem) => {
 onLoad(() => {
   uni.hideTabBar()
   connectToMQTT()
-  getMaintenanceList() // 页面加载时调用接口
-})
-
-onShow(() => {
-  getMaintenanceList()
+  todayMaintenanceList() // 获取今日维保列表
 })
 </script>
 

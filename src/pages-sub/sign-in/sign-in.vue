@@ -988,87 +988,92 @@ $rpx-92: px2rpx(92);
         border-radius: 50%;
         @extend %flex-center;
       }
-
-      .signature-box {
-        height: 800rpx;
-        aspect-ratio: 1 / 1;
-        overflow: hidden;
-        background: $color-white;
-        border: $rpx-1 solid $color-primary;
-        border-radius: $rpx-10;
-      }
-
-      .signature-box {
-        @extend %flex-center;
-        width: 100%;
-        height: 100%;
-        aspect-ratio: 1 / 1;
-        overflow: hidden;
-        background: $color-white;
-        border: $rpx-1 solid $color-primary;
-        border-radius: $rpx-10;
-
-        .signature-canvas {
-          width: 100%;
-          height: 100%;
-        }
-      }
-
-      .btn-camera {
-        color: $color-white;
-        background: $color-primary;
-      }
-
-      .signature-btn-list {
-        @extend %flex-center;
-        gap: $rpx-10;
-        margin-top: $rpx-10;
-
-        %signature-btn {
-          flex: 1;
-          height: $rpx-40;
-          color: $color-white;
-          border-radius: $rpx-6;
-          @extend %flex-center;
-          @extend %font-size-lg;
-          @extend %btn-reset;
-        }
-
-        .btn-clear {
-          @extend %signature-btn;
-          background: red;
-        }
-
-        .btn-reset {
-          @extend %signature-btn;
-          background: $color-secondary;
-        }
-
-        .btn-save {
-          @extend %signature-btn;
-          background: $color-primary;
-        }
-      }
-
-      .remark {
-        width: 100%;
-        padding: $rpx-10;
-        border: $rpx-1 solid $color-primary;
-        border-radius: $rpx-10;
-      }
-
-      .btn-submit {
-        color: $color-white;
-        background: $color-primary;
-      }
     }
+  }
+}
 
-    // 已完成
+.signature-box {
+  height: 800rpx;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background: $color-white;
+  border: $rpx-1 solid $color-primary;
+  border-radius: $rpx-10;
+}
+
+.signature-box {
+  @extend %flex-center;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background: $color-white;
+  border: $rpx-1 solid $color-primary;
+  border-radius: $rpx-10;
+
+  .signature-canvas {
+    width: 100%;
+    height: 100%;
   }
 }
 
 .signature-box {
   margin-top: 20rpx;
+}
+
+// 将更具体的选择器放在后面
+.scroll-box .container .clock-in .signature-box {
+  // 这里写具体的样式，如果和 .signature-box 重复可以省略
+}
+
+.clock-in {
+  .btn-camera {
+    color: $color-white;
+    background: $color-primary;
+  }
+
+  .signature-btn-list {
+    @extend %flex-center;
+    gap: $rpx-10;
+    margin-top: $rpx-10;
+
+    %signature-btn {
+      flex: 1;
+      height: $rpx-40;
+      color: $color-white;
+      border-radius: $rpx-6;
+      @extend %flex-center;
+      @extend %font-size-lg;
+      @extend %btn-reset;
+    }
+
+    .btn-clear {
+      @extend %signature-btn;
+      background: red;
+    }
+
+    .btn-reset {
+      @extend %signature-btn;
+      background: $color-secondary;
+    }
+
+    .btn-save {
+      @extend %signature-btn;
+      background: $color-primary;
+    }
+  }
+
+  .remark {
+    width: 100%;
+    padding: $rpx-10;
+    border: $rpx-1 solid $color-primary;
+    border-radius: $rpx-10;
+  }
+
+  .btn-submit {
+    color: $color-white;
+    background: $color-primary;
+  }
 }
 
 .popup-mask {
@@ -1084,20 +1089,20 @@ $rpx-92: px2rpx(92);
 .popup-content {
   position: absolute;
   bottom: 0;
+  display: flex;
+  flex-direction: column; // 设置为垂直布局
+  justify-content: space-between; // 使元素在垂直方向上均匀分布
   width: 100%;
+  padding: 20rpx;
 
   background: #fff;
   border-top-left-radius: 20rpx;
   border-top-right-radius: 20rpx;
-  padding: 20rpx;
-  display: flex;
-  flex-direction: column; // 设置为垂直布局
-  justify-content: space-between; // 使元素在垂直方向上均匀分布
 }
 .popup-title {
+  margin-bottom: 20rpx;
   font-size: 36rpx;
   font-weight: bold;
-  margin-bottom: 20rpx;
   text-align: center;
 }
 
@@ -1107,13 +1112,13 @@ $rpx-92: px2rpx(92);
   margin-top: 20rpx;
 }
 .signature-container {
+  display: flex;
   flex: 1; // 让签名区域占据剩余空间
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
   border: 1px solid #ccc;
   border-radius: 10rpx;
-  overflow: hidden;
-  display: flex;
-  justify-content: center;
-  align-items: center;
 }
 .signature-img {
   width: 100%;

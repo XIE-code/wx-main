@@ -20,6 +20,7 @@ interface NavigateToOptions {
        "/pages-sub/lift/detail/detail" |
        "/pages-sub/lift/enter/enter" |
        "/pages-sub/lift/list/list" |
+       "/pages-sub/lift/monitor/elevatorComponent" |
        "/pages-sub/lift/monitor/monitor copy" |
        "/pages-sub/lift/monitor/monitor" |
        "/pages-sub/lift/monitor/warning-detail";

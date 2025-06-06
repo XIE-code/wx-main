@@ -4,6 +4,7 @@ import {
   maintenanceSignInApi,
   maintenanceSignatureApi,
   maintenanceImgUploadApi,
+  TodayMaintenanceApi,
 } from '@/common/api'
 import { http } from '@/utils/http'
 import {
@@ -35,4 +36,9 @@ export const postMaintenanceSignIn = (params: IMaintenanceSignInParams) => {
 /* 维保订单签字 */
 export const postMaintenanceSignature = (params: IMaintenanceSignatureParams) => {
   return http.post<IMaintenanceSignatureResponse>(maintenanceSignatureApi, params)
+}
+
+/* 今日维保清单 */
+export const getTodayMaintenance = () => {
+  return http.post(TodayMaintenanceApi)
 }
