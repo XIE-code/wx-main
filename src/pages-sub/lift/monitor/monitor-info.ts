@@ -81,11 +81,34 @@ export const btnListData = [
   //   type: maintenanceBtnEnum.info,
   // },
   {
-    name: '维保记录',
+    name: '维修记录',
     type: maintenanceBtnEnum.maintenance,
   },
   {
     name: '故障记录',
+    type: maintenanceBtnEnum.breakdown,
+  },
+]
+
+export const fileListData = [
+  {
+    name: '预警记录',
+    type: maintenanceBtnEnum.warning,
+  },
+  // {
+  //   name: '电梯信息',
+  //   type: maintenanceBtnEnum.info,
+  // },
+  {
+    name: '维修记录',
+    type: maintenanceBtnEnum.maintenance,
+  },
+  {
+    name: '故障记录',
+    type: maintenanceBtnEnum.breakdown,
+  },
+  {
+    name: '体检报告',
     type: maintenanceBtnEnum.breakdown,
   },
 ]

@@ -17,7 +17,7 @@
           :size="px2rpx(24)"
           color="white"
         ></wd-icon>
-        <view class="title">电梯列表</view>
+        <view class="title">{{ flag === 'file' ? '电梯档案' : '电梯监控' }}</view>
       </view>
       <view class="search-bar">
         <input
@@ -25,6 +25,8 @@
           @confirm="handleSearch"
           class="search-input"
           placeholder="请输入"
+          :disable-default-padding="true"
+          :adjust-position="false"
         />
         <button class="search-btn">
           <wd-icon name="search" color="white" :size="px2rpx(12)"></wd-icon>
@@ -35,13 +37,56 @@
     <!-- 内容区域 -->
     <view class="scroll-box">
       <view class="container">
+        <!-- 一级 -->
         <view
-          class="card-item"
+          v-if="currentLevel === LEVEL.FIRST"
+          class="card-item-first"
           v-for="(item, idx) in liftList"
+          :key="idx"
+          @click="SecondClickItem(item)"
+        >
+          <view class="item-title">{{ item.name }}</view>
+          <!-- 电梯在线状态 -->
+          <!-- <view class="item-status">
+            <wd-icon
+              :name="getItemOnline(item, 'icon')"
+              :size="px2rpx(16)"
+              :color="getItemOnline(item, 'color')"
+            ></wd-icon>
+            <text :class="['item-status-text', getItemOnline(item, 'class')]">
+              {{ getItemOnline(item, 'text') }}
+            </text>
+          </view> -->
+          <view class="content-bottom">
+            <view class="item-text">公司名称：{{ item.companyName }}</view>
+            <view class="item-text">
+              电梯数量：
+              <span>{{ item.elevatorCount }}</span>
+            </view>
+          </view>
+        </view>
+        <!-- 二级 -->
+        <view
+          v-if="currentLevel === LEVEL.SECOND"
+          class="card-item"
+          v-for="(item, idx) in SecondList"
+          :key="idx"
+          @click="ThreeClickItem(item)"
+        >
+          <view class="item-title">{{ item.villageName }}</view>
+          <view class="item-text">小区名称: {{ item.villageName }}</view>
+          <view class="item-text">电梯数量: {{ item.elevatorCount }}</view>
+        </view>
+        <!-- 三级 -->
+        <view
+          v-if="currentLevel === LEVEL.THIRD"
+          class="card-item"
+          v-for="(item, idx) in ThreeList"
           :key="idx"
           @click="handleClickItem(item)"
         >
           <view class="item-title">{{ item.name }}</view>
+          <!-- 电梯在线状态 -->
           <view class="item-status">
             <wd-icon
               :name="getItemOnline(item, 'icon')"
@@ -52,8 +97,14 @@
               {{ getItemOnline(item, 'text') }}
             </text>
           </view>
-          <view class="item-text">电梯编号：{{ item.elevatorNumber }}</view>
-          <view class="item-text">电梯地址：{{ item.address }}</view>
+          <view class="item-text">公司名称：{{ item.companyName }}</view>
+          <view class="item-text">维保人：{{ item.realname }}</view>
+          <view class="item-text">维保人电话：{{ item.phone }}</view>
+
+          <!-- <view class="elevator-count-container">
+            <text>电梯数量：</text>
+            <text class="elevator-count-number">{{ item.elevatorCount }}</text>
+          </view> -->
         </view>
       </view>
     </view>
@@ -72,7 +123,7 @@ import { ILiftListResponse } from '@/pages-sub/service/lift/type'
 import { px2rpx } from '@/utils/tools'
 /* constant */
 import { COLOR_SECONDARY } from '@/common/constant'
-import { indexPage, liftDetailPage, liftMonitorPage } from '@/common/pages'
+import { indexPage, liftMonitorPage, liftFilePage } from '@/common/pages'
 
 const systemStore = useSystemStore()
 
@@ -91,15 +142,29 @@ function handleClickBack() {
 function handleSearch() {
   console.log('触发搜索事件 :>> ')
 }
-// 内容区域
+
+// 定义层级状态
+const LEVEL = {
+  FIRST: 1,
+  SECOND: 2,
+  THIRD: 3,
+}
+
+const currentLevel = ref(LEVEL.FIRST) // 当前层级状态
+
+// 维修公司一级
 const liftList = ref<ILiftListResponse[]>([])
+// 二级
+const SecondList = ref<ILiftListResponse[]>([])
+console.log('SecondList :>> ', SecondList)
+// 三级
+const ThreeList = ref<ILiftListResponse[]>([])
+console.log('ThreeList :>> ', ThreeList)
 
 postLiftList({
-  village_id: '',
-  lift_name: '',
-  limit: '999',
+  limit: '10',
+  mode: 'group',
   page: '1',
-  // state: '0',
 })
   .then((result) => {
     liftList.value = result
@@ -129,19 +194,60 @@ const getItemOnline = (item: ILiftListResponse, type: 'color' | 'text' | 'class'
 const handleClickItem = (item: ILiftListResponse) => {
   if (flag.value === 'file') {
     console.log('addElevator :>> click item', item)
-    uni.navigateTo({ url: `${liftDetailPage}?elevatorId=${item.elevatorId}` })
+    uni.navigateTo({ url: `${liftFilePage}?elevatorId=${item.elevatorId}` })
   } else {
     uni.navigateTo({ url: `${liftMonitorPage}?elevatorId=${item.elevatorId}` })
   }
+}
+
+// 二级点击调用接口
+const SecondClickItem = (item: ILiftListResponse) => {
+  if (!item.groupId) {
+    console.log('缺少数据')
+    return
+  }
+  currentLevel.value = LEVEL.SECOND
+  postLiftList({
+    limit: '100',
+    mode: 'village',
+    page: '1',
+    group_id: item.groupId,
+  })
+    .then((result) => {
+      SecondList.value = result
+    })
+    .catch((err) => {
+      console.log('postLiftList err :>> ', err)
+    })
+}
+
+// 三级点击调用接口
+const ThreeClickItem = (item: ILiftListResponse) => {
+  currentLevel.value = LEVEL.THIRD
+  postLiftList({
+    limit: '100',
+    mode: 'elevator',
+    village_id: item.villageId,
+    group_id: item.groupId,
+  })
+    .then((result) => {
+      ThreeList.value = result
+    })
+    .catch((err) => {
+      console.log('postLiftList err :>> ', err)
+    })
 }
 </script>
 
 <style lang="scss" scoped>
 $rpx-11: px2rpx(11);
+$rpx-16: px2rpx(16);
 $rpx-17: px2rpx(17);
 $rpx-19: px2rpx(19);
 
 $rpx-92: px2rpx(92);
+$rpx150: px2rpx(150);
+$rpx200: px2rpx(200);
 
 .header {
   @extend %flex-column;
@@ -203,6 +309,44 @@ $rpx-92: px2rpx(92);
     background: $color-white;
     border-radius: $rpx-20 $rpx-20 0 0;
     @extend %padding-base;
+
+    .card-item-first {
+      position: relative;
+      @extend %flex-column;
+      gap: $rpx-6;
+      justify-content: flex-start;
+      padding: $rpx-12 $rpx-16 $rpx-12 $rpx-14;
+      height: $rpx150;
+      background: $color-white;
+      border-color: $color-secondary;
+      border-style: solid;
+      border-width: $rpx-1 $rpx-1 $rpx-1 $rpx-3;
+      border-radius: $rpx-14 $rpx-12 $rpx-12 $rpx-14;
+      box-shadow: 0px $rpx-4 $rpx-8 0px $color-card-item-box-shadow;
+
+      .content-bottom {
+        margin-top: 16rpx; // 添加顶部间距使内容下移
+      }
+      .item-title {
+        height: $rpx-19;
+        font-size: 17px;
+        font-weight: 700;
+        line-height: 120%;
+        color: rgb(0, 0, 0);
+        text-align: left;
+        letter-spacing: 0px;
+      }
+      .item-text {
+        @extend %ellipsis;
+        font-family: Lato;
+        font-size: $rpx-16;
+        font-weight: 400;
+        color: rgb(88, 90, 102);
+        text-align: left;
+        letter-spacing: 0px;
+        margin-bottom: 8rpx; // 增加文本间距
+      }
+    }
 
     .card-item {
       position: relative;

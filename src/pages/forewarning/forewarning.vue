@@ -117,7 +117,9 @@ const getFaultList = (event) => {
 }
 
 onShow(() => {
-  uni.hideTabBar()
+  if (process.env.UNI_PLATFORM === 'h5') {
+    uni.hideTabBar()
+  }
 })
 
 onShow(() => {

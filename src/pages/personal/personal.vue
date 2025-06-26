@@ -105,7 +105,9 @@ const handleLoginOut = () => {
 }
 
 onLoad(() => {
-  uni.hideTabBar()
+  if (process.env.UNI_PLATFORM === 'h5') {
+    uni.hideTabBar()
+  }
 })
 </script>
 

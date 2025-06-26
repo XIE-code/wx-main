@@ -6,7 +6,18 @@
   },
 }
 </route>
-
+<!-- 日历部分，显示一周的日期 -->
+<!-- <view class="week">
+        <view
+          :class="`day ${idx === curDayIdx ? 'day-selected' : ''}`"
+          v-for="(item, idx) in calendar"
+          :key="idx"
+          @click="handleClickDate(idx)"
+        >
+          <span class="day-date">{{ item.week }}</span>
+          <span class="day-num">{{ item.day }}</span>
+        </view>
+      </view> -->
 <template>
   <wrapper paddingType="top" :backgroundColor="COLOR_SECONDARY">
     <!-- 导航栏区域 -->
@@ -29,15 +40,20 @@
           <view>
             <text>运行方向</text>
             <view class="custom-view-button">
-              {{ getRunInfo('direction') || '停止' }}
+              {{ changeDirection === 'up' ? '上行' : changeDirection === 'down' ? '下行' : '停止' }}
+              <!-- {{ getRunInfo('direction') || '停止' }} -->
             </view>
           </view>
 
-          <ElevatorComponent :elevatorData="elevatorData" @updateRequest="fetchData" />
+          <ElevatorComponent
+            :elevatorData="elevatorData"
+            @floorChanged="handleFloorChanged"
+            @directionChanged="handleDirectionChanged"
+          />
           <view>
             <span style="white-space: nowrap">所在楼层</span>
             <view class="custom-view-button-right">
-              {{ getRealFloor(runInfo.floor) || '1' }}
+              {{ receivedFloor }}
             </view>
           </view>
 
@@ -187,7 +203,13 @@ const liftInfo = ref<Partial<ILiftOneInfoResponse>>({
   name: null,
   elevatorNumber: null,
 })
+// 接收子组件传递的楼层数据
+const receivedFloor = ref(1)
 
+const handleFloorChanged = (floor) => {
+  // 更新接收到的楼层数据
+  receivedFloor.value = floor
+}
 // 定义电梯运行信息响应式变量
 const runInfo = ref(runInfoData)
 // 定义楼层列表响应式变量
@@ -277,9 +299,9 @@ const getRunInfo = (key: string): string => {
         case 'down':
           return '下行'
         case 'open':
-          return '开门'
+          return '开关门'
         case 'close':
-          return '关门'
+          return '开关门'
         default:
           return val ?? ''
       }
@@ -320,6 +342,18 @@ const btnList = ref<btnType[]>(btnListData)
 
 const warningList = ref([])
 
+// 对比数据差异，保证电梯点击按钮的时候不更新
+const isDataChanged = (odlData: any, newData: any) => {
+  for (const key in newData) {
+    if (Object.prototype.hasOwnProperty.call(newData, key)) {
+      if (newData[key] !== odlData[key]) {
+        return true
+      }
+    }
+  }
+  return false
+}
+
 // 操作按钮事件处理
 const handleWarningAction = (row: any) => {
   console.log(row)
@@ -347,7 +381,6 @@ const handleClickBtn = (item: any) => {
       .post('/maint/maint_info', { elevator_id: liftInfo.value.elevatorId, limit: 10 })
       .then((res: any) => {
         console.log('maint_info res :>> ', res)
-
         res.list.forEach((element) => {
           const stateList = ['待维保', '已维保', '进行中', '逾期签到']
           element.isMaintain = stateList[element.isMaintain - 1]
@@ -385,13 +418,15 @@ const handleClickBtn = (item: any) => {
   }
 
   if (item.type === 'run') {
+    const oldRunInfo = { ...runInfo.value }
     http
       .post('/lift/getStatus', { register_code: liftInfo.value.registerCode })
       .then((res) => {
         console.log('历史运行记录 =>', res)
-
         if (res && Object.keys(res).length > 0) {
-          runInfo.value = res
+          if (isDataChanged(oldRunInfo, res)) {
+            runInfo.value = res
+          }
         } else {
           runInfo.value = runInfoData // 使用默认值清空旧数据
           uni.showToast({
@@ -433,6 +468,7 @@ const connectToMQTT = () => {
   const h5Url = new URL(import.meta.env.VITE_MQTT_URL)
   host = h5Url.hostname
   port = h5Url.port ? parseInt(h5Url.port) : h5Url.protocol === 'wss:' ? 443 : 80
+  url = `${h5Url.protocol}//${host}:${port}/mqtt` // 添加H5的完整连接URL
   // #endif
 
   // 创建MQTT客户端
@@ -441,6 +477,8 @@ const connectToMQTT = () => {
     clientId,
     username,
     password,
+    protocol: 'wss', // 明确指定协议为wss
+    rejectUnauthorized: false, // 如果需要忽略证书验证
   })
 
   const topic = `status/${liftInfo.value.registerCode}`
@@ -544,6 +582,11 @@ onHide(() => {
     client.end()
   }
 })
+
+const changeDirection = ref('')
+const handleDirectionChanged = (direction: 'up' | 'down' | '') => {
+  changeDirection.value = direction
+}
 </script>
 
 <style lang="scss" scoped>
@@ -707,9 +750,7 @@ $rpx-60: px2rpx(60);
         border-radius: 80%;
         // 鼠标指针样式
         cursor: pointer;
-        box-shadow:
-          rgba(0, 0, 0, 0.3) 0px 19px 38px,
-          rgba(0, 0, 0, 0.22) 0px 15px 12px;
+        box-shadow: rgba(0, 0, 0, 0.3) 0px 19px 38px, rgba(0, 0, 0, 0.22) 0px 15px 12px;
         transition: transform 0.3s ease; // 添加过渡效果，使放大更平滑
 
         &:hover {
@@ -734,9 +775,7 @@ $rpx-60: px2rpx(60);
         border-radius: 80%;
         // 鼠标指针样式
         cursor: pointer;
-        box-shadow:
-          rgba(0, 0, 0, 0.3) 0px 19px 38px,
-          rgba(0, 0, 0, 0.22) 0px 15px 12px;
+        box-shadow: rgba(0, 0, 0, 0.3) 0px 19px 38px, rgba(0, 0, 0, 0.22) 0px 15px 12px;
         transition: transform 0.3s ease; // 添加过渡效果，使放大更平滑
 
         &:hover {

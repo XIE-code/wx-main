@@ -323,8 +323,6 @@ $rpx-92: px2rpx(92);
       }
       // 设置表格单元格样式
       &.custom-table-row {
-        line-height: 1.5;
-        height: 60px;
         white-space: normal;
         word-wrap: break-word;
       }
@@ -353,7 +351,7 @@ $rpx-92: px2rpx(92);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2; /* 限制显示的行数 */
   max-width: 100%; /* 最大宽度为单元格宽度 */
-  max-height: 3em; /* 最大高度，根据 line-height 调整 */
-  line-height: 1.5em;
+  line-height: 1.5;
+  word-break: break-all; /* 允许在单词内换行 */
 }
 </style>

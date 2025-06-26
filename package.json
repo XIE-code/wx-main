@@ -91,10 +91,12 @@
     "@dcloudio/uni-mp-weixin": "3.0.0-4020920240930001",
     "@dcloudio/uni-mp-xhs": "3.0.0-4020920240930001",
     "@dcloudio/uni-quickapp-webview": "3.0.0-4020920240930001",
+    "@dcloudio/uni-ui": "^1.5.7",
     "dayjs": "1.11.10",
     "mqtt": "3.0.0",
     "pinia": "2.0.36",
     "pinia-plugin-persistedstate": "3.2.1",
+    "qqmap-wx-jssdk": "^1.0.0",
     "qs": "6.5.3",
     "vue": "3.4.21",
     "wot-design-uni": "^1.8.0",
@@ -158,5 +160,6 @@
     "vite": "5.2.8",
     "vite-plugin-restart": "^0.4.2",
     "vue-tsc": "^1.8.27"
-  }
+  },
+  "packageManager": "pnpm@10.12.1+sha512.f0dda8580f0ee9481c5c79a1d927b9164f2c478e90992ad268bbb2465a736984391d6333d2c327913578b2804af33474ca554ba29c04a8b13060a717675ae3ac"
 }

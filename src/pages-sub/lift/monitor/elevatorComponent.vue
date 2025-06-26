@@ -34,14 +34,13 @@ const props = defineProps({
 })
 
 // 定义 emit 事件，通知父组件更新数据
-const emit = defineEmits(['updateRequest'])
+const emit = defineEmits(['updateRequest', 'floorChanged', 'directionChanged'])
 
 // 电梯门的状态
 const isOpen = ref(props.elevatorData.doorStatus === 'open')
 
 // 当前楼层
 const currentFloor = ref(props.elevatorData.targetFloor || 1)
-console.log('当前楼层:', currentFloor.value)
 
 // 电梯运行方向图标
 const directionIcon = ref(
@@ -58,30 +57,34 @@ const moveFloorByFloor = async (targetFloor) => {
   isOpen.value = false
   if (targetFloor > currentFloor.value) {
     directionIcon.value = '↑'
-    isOpen.value = false
+    emit('directionChanged', 'up') // 触发新事件，传递上升方向
     for (let i = currentFloor.value; i <= targetFloor; i++) {
       await new Promise((resolve) => {
         setTimeout(() => {
           currentFloor.value = i + 1
+          emit('floorChanged', currentFloor.value)
           resolve()
-        }, 1000)
+        }, 500)
       })
     }
   } else if (targetFloor < currentFloor.value) {
     directionIcon.value = '↓'
-    isOpen.value = false
-    for (let i = currentFloor.value; i >= targetFloor; i--) {
+    emit('directionChanged', 'down')
+    for (let i = currentFloor.value; i > targetFloor; i--) {
       await new Promise((resolve) => {
         setTimeout(() => {
-          currentFloor.value = i + 1
+          currentFloor.value = i
+          emit('floorChanged', currentFloor.value)
           resolve()
-        }, 1000)
+        }, 500)
       })
     }
   }
 
   directionIcon.value = ''
   isMoving.value = false
+  // 到达目标楼层后，通知父组件运行方向为开关门
+  emit('directionChanged', '')
   // 移动完成后关门
   isOpen.value = true
   if (props.elevatorData.direction === 'close') {
@@ -98,6 +101,10 @@ const updateElevatorStatus = async () => {
   if (isMoving.value) return
   const { targetFloor } = props.elevatorData
   isOpen.value = false
+  if (Number(targetFloor) === Number(currentFloor.value)) {
+    directionIcon.value = ''
+    return
+  }
   // 如果有新的目标楼层，先开门
   if (targetFloor !== currentFloor.value) {
     isOpen.value = true
@@ -117,8 +124,8 @@ watch(
       props.elevatorData.direction === 'up'
         ? '↑'
         : props.elevatorData.direction === 'down'
-          ? '↓'
-          : ''
+        ? '↓'
+        : ''
     isMoving.value = props.elevatorData.isMoving
     updateElevatorStatus()
   },

@@ -16,25 +16,35 @@ export interface IBreakdownCodeResponse {
 
 /* 电梯列表请求参数 */
 export interface ILiftListParams {
-  village_id?: string // 小区id；可为空
+  village_id?: number // 小区id；可为空
   lift_name?: string // 电梯名字；可为空
   limit: string // 单页展示数量
-  page: string // 分页页码
+  page?: string // 分页页码
   state?: string // 0:离线 1:在线 2:正常 3:故障
+  mode: string // 0:全部 1:电梯 2:扶梯 3:自动人行道
+  groupId?: number // 设备分组ID；可为空
+  group_id?: number // 设备分组ID；可为空
 }
 
 /* 电梯列表返回类型 */
 export interface ILiftListResponse {
   elevatorId?: number // 电梯ID
+  system?: number // 系统类型
   registerCode?: string // 电梯注册码
   name?: string // 名称
   elevatorNumber?: number // 电梯编码
   address?: string // 地址
   isOnline?: string // 是否在线
-  companyName?: string // 公司名称
   realname?: string // 姓名
   phone?: number // 电话
   serverIp?: string // 服务器IP
+  longitude?: number // 经度
+  latitude?: number // 纬度
+  elevatorCount?: number // 电梯数量
+  companyName?: string // 公司名称
+  groupId?: number // 设备分组ID
+  villageName?: string // 小区名称
+  villageId?: number // 小区ID
 }
 
 /* 电梯运行信息请求参数 */

@@ -13,27 +13,75 @@
     <view class="time-header">
       <!-- 显示当前选中日期的年份和月份 -->
       <view class="page-title">{{ currentDay.year }}年{{ currentDay.month }}月</view>
-      <!-- 日历部分，显示一周的日期 -->
-      <view class="week">
-        <view
-          :class="`day ${idx === curDayIdx ? 'day-selected' : ''}`"
-          v-for="(item, idx) in calendar"
-          :key="idx"
-          @click="handleClickDate(idx)"
-        >
-          <span class="day-date">{{ item.week }}</span>
-          <span class="day-num">{{ item.day }}</span>
+      <!-- 周日历部分 -->
+      <view class="week" v-if="isCollapsed">
+        <!-- <view class="weekdays">
+          <view v-for="day in ['日', '一', '二', '三', '四', '五', '六']" :key="day">
+            {{ day }}
+          </view>
+        </view> -->
+        <view class="week-days">
+          <view
+            :class="`day ${idx === curDayIdx ? 'day-selected' : ''}`"
+            v-for="(date, idx) in weekDates"
+            :key="`${date.year}-${date.month}-${date.day}`"
+            @click="handleClickDate(idx)"
+          >
+            <span class="day-date">{{ date.week }}</span>
+            <span class="day-num">{{ date.day }}</span>
+          </view>
         </view>
       </view>
+
+      <!-- 折叠按钮 -->
+      <view class="toggle-button" @click="toggleCalendar">
+        <view color="#000" class="toggle-icon">{{ isCollapsed ? '︾' : '︽' }}</view>
+      </view>
+
+      <!-- 月日历部分，默认隐藏 -->
+      <view
+        v-if="!isCollapsed"
+        class="month"
+        @touchstart="handleTouchStart"
+        @touchend="handleTouchEnd"
+      >
+        <!-- 星期表头 -->
+        <!-- <view class="weekdays">
+          <view v-for="day in ['日', '一', '二', '三', '四', '五', '六']" :key="day">
+            {{ day }}
+          </view>
+        </view> -->
+        <view class="month-days">
+          <view
+            v-for="(date, idx) in monthDates"
+            :key="`${date.year}-${date.month}-${date.day}`"
+            :class="[
+              'day',
+              idx === curMonthDayIdx ? 'day-selected' : '',
+              date.isEmpty ? 'day-empty' : '',
+            ]"
+            @click="handleClickMonthDate(idx)"
+          >
+            <span class="day-date">{{ date.week }}</span>
+            <span class="day-num">{{ date.day }}</span>
+          </view>
+        </view>
+      </view>
+
       <!-- 显示当前选中日期的详细时间信息，如“2024/10/10 星期四” -->
       <view class="card-head">
         <view class="head-circle"></view>
         <view class="head-title">{{ getCardHeadTime() }}</view>
       </view>
     </view>
+
     <!-- 页面的主要内容区域，显示保养任务列表。 -->
     <view class="content">
       <view class="scroll-box">
+        <!-- 页面为空的时候显示今日暂无维保任务 -->
+        <view v-if="maintenanceList.length === 0" class="no-maintenance-tasks">
+          今日暂无维保任务
+        </view>
         <view
           class="card-item"
           @click="handleSignIn(item)"
@@ -64,25 +112,151 @@
 /* component */
 import xmTabbar from '@/components/xm-tabbar/xm-tabbar.vue'
 import wrapper from '@/layouts/wrapper.vue'
+
 import dayjs from 'dayjs'
 // svg
 import { svgStatic } from '@/common/static'
 /* tools */
-import { getWeekDates } from '@/utils/tools'
+import { getWeekDates, getMonthDates } from '@/utils/tools'
+
 import type { IWeekDate } from '@/utils/tools'
 import { postMaintenanceList } from '@/service/maintenance/maintenance'
 import { IMaintenanceItem, isMaintainType } from '@/service/maintenance/type'
 import { signInPage } from '@/common/pages'
-import { ref, onMounted, watch } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 
-// week calendar
-const calendar = reactive<IWeekDate[]>(getWeekDates())
-const curDayIdx = ref<number>(new Date().getDay() - 1)
-const currentDay = computed(() => calendar[curDayIdx.value])
+const monthDates = ref<IWeekDate[]>([])
+const weekDates = ref<IWeekDate[]>(getWeekDates())
+const currentMonth = ref(new Date().getMonth() + 1) // 当前月份
+const currentYear = ref(new Date().getFullYear())
 
-/* 更换当前日期 */
+// 添加触摸事件相关变量
+const touchstartX = ref(0)
+const touchendX = ref(0)
+
+// 加载月份数据
+const loadMonthData = (year: number, month: number) => {
+  monthDates.value = getMonthDates(year, month)
+  // 获取到当天的日期字符串
+  const today = dayjs().format('YYYY-MM-DD')
+  const todayIndex = monthDates.value.findIndex(
+    (date) => `${date.year}-${date.month}-${date.day}` === today,
+  )
+  if (todayIndex !== -1) {
+    curMonthDayIdx.value = todayIndex
+  }
+}
+
+// 切换到上个月
+const preMonth = () => {
+  if (currentMonth.value === 1) {
+    currentMonth.value = 12
+    currentYear.value--
+  } else {
+    currentMonth.value--
+  }
+  loadMonthData(currentYear.value, currentMonth.value)
+}
+
+// 切换到下个月
+const nextMonth = () => {
+  if (currentMonth.value === 12) {
+    currentMonth.value = 1
+    currentYear.value++
+  } else {
+    currentMonth.value++
+  }
+  loadMonthData(currentYear.value, currentMonth.value)
+}
+
+// 触摸开始事件
+const handleTouchStart = (e: TouchEvent) => {
+  touchstartX.value = e.touches[0].clientX
+}
+
+// 触摸结束事件
+const handleTouchEnd = (e: TouchEvent) => {
+  touchendX.value = e.changedTouches[0].clientX
+  handleSwipe()
+}
+
+// 处理滑动逻辑
+const handleSwipe = () => {
+  const diff = touchstartX.value - touchendX.value
+  if (Math.abs(diff) > 50) {
+    // 滑动阈值
+    if (diff > 0) {
+      nextMonth() // 向左滑动，切换到下个月
+    } else {
+      preMonth() // 向右滑动，切换到上个月
+    }
+  }
+}
+
+onMounted(() => {
+  loadMonthData(currentYear.value, currentMonth.value)
+  const today = dayjs().format('YYYY-MM-DD')
+  getMaintenanceList(today)
+})
+
+// 控制日历折叠状态
+const isCollapsed = ref(true)
+
+onMounted(() => {
+  const currentDate = new Date()
+  const year = currentDate.getFullYear()
+  const month = currentDate.getMonth() + 1
+  monthDates.value = getMonthDates(year, month)
+  // 获取到当天的日期字符串
+  const today = dayjs().format('YYYY-MM-DD')
+  // 查找当天在 monthDates 中的索引
+  const todayIndex = monthDates.value.findIndex(
+    (date) => `${date.year}-${date.month}-${date.day}` === today,
+  )
+  // 如果找到当天的索引，更新 curMonthDayIdx
+  if (todayIndex !== -1) {
+    curMonthDayIdx.value = todayIndex
+  }
+})
+
+// 周日历当前选中日期索引
+const curDayIdx = ref<number>(
+  (() => {
+    const day = new Date().getDay()
+    return day === 0 ? 6 : day - 1
+  })(),
+)
+// 月日历当前选中日期索引
+const curMonthDayIdx = ref<number>(0)
+// 计算当前选中的日期，根据是月日历还是周日历选中状态切换
+const currentDay = computed(() => {
+  if (curMonthDayIdx.value !== -1 && monthDates.value[curMonthDayIdx.value]) {
+    return monthDates.value[curMonthDayIdx.value]
+  }
+  if (curDayIdx.value !== -1 && weekDates.value[curDayIdx.value]) {
+    return weekDates.value[curDayIdx.value]
+  }
+  // 添加默认值
+  return {
+    year: new Date().getFullYear(),
+    month: String(new Date().getMonth() + 1).padStart(2, '0'),
+    day: String(new Date().getDate()).padStart(2, '0'),
+    week: '周一', // 可以根据实际情况修改默认值
+  }
+})
+
+/* 更换周日历当前日期 */
 const handleClickDate = (index: number) => {
   curDayIdx.value = index
+  curMonthDayIdx.value = -1 // 表示当前选中的是周日历
+  const dateString = `${currentDay.value.year}-${currentDay.value.month}-${currentDay.value.day}`
+  getMaintenanceList(dateString)
+}
+
+/* 更换月日历当前日期 */
+const handleClickMonthDate = (index: number) => {
+  curMonthDayIdx.value = index
+  curDayIdx.value = -1 // 表示当前选中的是月日历
   const dateString = `${currentDay.value.year}-${currentDay.value.month}-${currentDay.value.day}`
   getMaintenanceList(dateString)
 }
@@ -97,7 +271,6 @@ const getCardHeadTime = () => {
 const maintenanceList = ref<IMaintenanceItem[]>([])
 // 获取保养任务列表
 const getMaintenanceList = (dateString: string) => {
-  console.log('Fetching maintenance list for date:', dateString)
   postMaintenanceList({
     time: dateString,
     limit: 99,
@@ -133,17 +306,9 @@ onMounted(() => {
 // 小程序启动，或从后台进入前台显示的时候触发，页面显示时重新加载数据
 onShow(() => {
   // 隐藏底部标签栏
-  uni.hideTabBar()
-  // 获取当前选中的日期
-  const dateString = `${currentDay.value.year}-${currentDay.value.month}-${currentDay.value.day}`
-  // 加载对应日期的数据
-  getMaintenanceList(dateString)
-  console.log('显示数据')
-})
-// 监听当前选中日期变化
-watch(currentDay, (newDate) => {
-  const dateString = `${newDate.year}-${newDate.month}-${newDate.day}`
-  getMaintenanceList(dateString)
+  if (process.env.UNI_PLATFORM === 'h5') {
+    uni.hideTabBar()
+  }
 })
 
 /* 根据item的状态返回颜色、文字 */
@@ -164,9 +329,15 @@ const getItemInfoByMaintenanceType = (type: itemType, isMaintain: isMaintainType
 const handleSignIn = (todo: IMaintenanceItem) => {
   uni.navigateTo({ url: signInPage + `?id=${todo.id}` })
 }
+
+// 切换日历折叠状态
+const toggleCalendar = () => {
+  isCollapsed.value = !isCollapsed.value
+}
 </script>
 
 <style lang="scss" scoped>
+$rpx-8: px2rpx(8);
 $rpx-11: px2rpx(11);
 $rpx-19: px2rpx(19);
 $rpx-23: px2rpx(23);
@@ -189,6 +360,9 @@ $color-date-select-border: rgb(169, 139, 152);
 $color-card-item-border: rgb(137, 175, 255);
 $color-card-item-maintenance: rgb(88, 90, 102);
 $color-address: rgb(20, 21, 17);
+$color-card-head: rgb(51, 51, 51); // 替换为实际颜色值
+$color-card-item-box-shadow: 0px 0px 10px 0px rgba(0, 0, 0, 0.1); // 替换为实际颜色值
+
 .time-header {
   flex-shrink: 0;
   .page-title {
@@ -201,23 +375,29 @@ $color-address: rgb(20, 21, 17);
   }
   // 周日历
   .week {
-    @extend %flex-between;
-    gap: $rpx-12;
-    width: 100%;
-    height: $rpx-58;
-    margin-top: $rpx-6;
-
+    margin-top: $rpx-8;
+    .weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: $rpx-8;
+      margin-bottom: $rpx-8;
+      text-align: center;
+      color: $color-date;
+    }
+    .week-days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: $rpx-8;
+    }
     .day {
       @extend %flex-column;
       align-items: center;
-      width: calc((100% - ($rpx-12 * 6)) / 7);
-      height: inherit;
-      padding: $rpx-4 $rpx-8;
+      padding: $rpx-1 $rpx-2;
       border: $rpx-1 solid $color-day-border;
       border-radius: $rpx-8;
       .day-date {
         width: $rpx-28;
-        height: $rpx-23;
+        height: $rpx-18;
 
         @extend %font-size-sm;
         font-weight: 300;
@@ -241,6 +421,64 @@ $color-address: rgb(20, 21, 17);
       border-color: $color-date-select-border;
     }
   }
+  // 折叠按钮样式
+  .toggle-button {
+    text-align: center;
+    padding: $rpx-10 0;
+    color: $color-primary;
+    cursor: pointer;
+    .toggle-icon {
+      display: inline-block;
+      transition: transform 0.3s ease-in-out;
+      color: $color-primary;
+    }
+  }
+  // 月日历
+  .month {
+    margin-top: $rpx-8;
+    .weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: $rpx-8;
+      margin-bottom: $rpx-8;
+      text-align: center;
+    }
+    .month-days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: $rpx-8;
+    }
+    .day {
+      @extend %flex-column;
+      align-items: center;
+      padding: $rpx-1 $rpx-2;
+      border: $rpx-1 solid $color-day-border;
+      border-radius: $rpx-8;
+      .day-date {
+        width: $rpx-28;
+        height: $rpx-18;
+
+        @extend %font-size-sm;
+        font-weight: 300;
+        line-height: 160%;
+
+        color: $color-date;
+        text-align: center;
+      }
+
+      .day-num {
+        @extend %font-size;
+        font-weight: 500;
+        line-height: 160%;
+        color: $color-date-num;
+        text-align: center;
+      }
+    }
+    .day-selected {
+      background: $color-day-border;
+      border-color: $color-date-select-border;
+    }
+  }
   // card
   .card-head {
     @extend %flex-center;
@@ -248,9 +486,8 @@ $color-address: rgb(20, 21, 17);
     justify-content: flex-start;
     width: 100%;
     height: $rpx-64;
-
     padding: $rpx-11 $rpx-10 $rpx-27;
-    margin-top: $rpx-38;
+    margin-top: $rpx-10;
     background: $color-card-head;
     border-radius: $rpx-20 $rpx-20 0 0;
     .head-circle {
@@ -350,5 +587,15 @@ $color-address: rgb(20, 21, 17);
       }
     }
   }
+}
+
+.no-maintenance-tasks {
+  @extend %flex-center;
+  height: $rpx-64; // 可根据实际需求调整高度
+  font-size: $rpx-24; // 可根据实际需求调整字体大小
+  color: #999; // 可根据实际需求调整文字颜色
+}
+.day-empty {
+  visibility: hidden; // 或者设置其他样式来隐藏空白占位
 }
 </style>

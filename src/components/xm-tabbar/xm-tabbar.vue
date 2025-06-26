@@ -20,10 +20,21 @@ import { useSystemStore } from '@/store/system'
 /* svg */
 import { tabbarStatic } from '@/common/static'
 import { indexPage, maintenancePage, personalPage, forewarningPage } from '@/common/pages'
+import { ref, watch } from 'vue'
 
 const systemStore = useSystemStore()
 
 const tabBarIdx = ref(systemStore.getTabBarIdx())
+
+// 监听 systemStore 中 tabBarIdx 的变化，立即执行回调
+watch(
+  () => systemStore.getTabBarIdx(),
+  (newIdx) => {
+    tabBarIdx.value = newIdx
+    console.log('tabBarIdx :>> ', tabBarIdx.value)
+  },
+  { immediate: true },
+)
 
 const tabBars = [
   // 示例数据

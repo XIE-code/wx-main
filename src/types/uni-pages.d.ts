@@ -10,6 +10,7 @@ interface NavigateToOptions {
        "/pages/maintenance/maintenance" |
        "/pages/personal/personal" |
        "/pages-sub/change-password/change-password" |
+       "/pages-sub/maps/maps" |
        "/pages-sub/shop/shop" |
        "/pages-sub/sign-in/sign-in" |
        "/pages-sub/sign-in-forewarning/sign-in-forewarning" |
@@ -19,6 +20,7 @@ interface NavigateToOptions {
        "/pages-sub/knowledge/file/file" |
        "/pages-sub/lift/detail/detail" |
        "/pages-sub/lift/enter/enter" |
+       "/pages-sub/lift/file/file" |
        "/pages-sub/lift/list/list" |
        "/pages-sub/lift/monitor/elevatorComponent" |
        "/pages-sub/lift/monitor/monitor copy" |

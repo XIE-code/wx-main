@@ -102,6 +102,13 @@
           }
         },
         {
+          "path": "maps/maps",
+          "type": "home",
+          "style": {
+            "navigationBarTitleText": "地图监控"
+          }
+        },
+        {
           "path": "shop/shop",
           "type": "page",
           "layout": "default",
@@ -171,6 +178,14 @@
           "layout": "default",
           "style": {
             "navigationBarTitleText": "电梯信息录入"
+          }
+        },
+        {
+          "path": "lift/file/file",
+          "type": "page",
+          "layout": "default",
+          "style": {
+            "navigationBarTitleText": "电梯档案"
           }
         },
         {

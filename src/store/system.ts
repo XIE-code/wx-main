@@ -1,6 +1,14 @@
 import { defineStore } from 'pinia'
 import { reactive } from 'vue'
 
+interface ISystemInfo {
+  tabBarIdx: number
+  capsule: {
+    top: number
+    height: number
+  }
+}
+
 const initState: ISystemInfo = { tabBarIdx: 0, capsule: { top: 0, height: 0 } }
 
 export const useSystemStore = defineStore(

@@ -1,6 +1,7 @@
 const baseSvgUrl = import.meta.env.VITE_STATIC_BASEURL + '/svg'
 const baseImageUrl = import.meta.env.VITE_STATIC_BASEURL + '/image'
 const baseTabbarUrl = import.meta.env.VITE_STATIC_BASEURL + '/tabbar'
+const baseGridUrl = import.meta.env.VITE_STATIC_BASEURL + '/grid'
 
 export const svgStatic = {
   aboutUs: `${baseSvgUrl}/about-us.svg`,
@@ -46,4 +47,15 @@ export const tabbarStatic = {
   personalSelect: `${baseTabbarUrl}/personal-select.png`,
   urgentRepair: `${baseTabbarUrl}/urgent-repair.png`,
   urgentRepairSelect: `${baseTabbarUrl}/urgent-repair-select.png`,
+}
+
+export const gridStatic = {
+  monitoring: `${baseGridUrl}/monitoring.png`,
+  file: `${baseGridUrl}/file.png`,
+  knowledge: `${baseGridUrl}/knowledge.png`,
+  add: `${baseGridUrl}/add.png`,
+  shop: `${baseGridUrl}/shop.png`,
+  maintenance: `${baseGridUrl}/maintenance.png`,
+  repair: `${baseGridUrl}/Repair.png`,
+  maps: `${baseGridUrl}/maps.png`,
 }

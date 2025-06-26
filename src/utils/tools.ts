@@ -15,12 +15,80 @@ export const uniShowToast = (message: string) => {
 export const px2rpx = (px: number) => {
   return (px / 390) * 750 + 'rpx'
 }
+export const getMonthDates = (year: number, month: number) => {
+  // 定义一周的映射关系
+  const weekObj = [
+    { idx: 0, week: '周日' },
+    { idx: 1, week: '周一' },
+    { idx: 2, week: '周二' },
+    { idx: 3, week: '周三' },
+    { idx: 4, week: '周四' },
+    { idx: 5, week: '周五' },
+    { idx: 6, week: '周六' },
+  ]
+
+  // 获取指定月份的第一天
+  const firstDay = new Date(year, month - 1, 1)
+  const lastDay = new Date(year, month, 0)
+  // 获取该月第一天是周几
+  const firstDayOfWeek = firstDay.getDay()
+  // 计算需要补充的空白天数
+  const blankDays = firstDayOfWeek === 0 ? 6 : firstDayOfWeek - 1
+  // 调整日期到该月的第一个周日
+  // const startOfMonth = new Date(firstDay)
+  // startOfMonth.setDate(firstDay.getDate() - firstDayOfWeek)
+
+  const result: IWeekDate[] = []
+
+  // 复用一个 Date 对象
+  // const dayOfMonth = new Date(startOfMonth)
+
+  // 一个月最多 6 行 7 列
+  for (let i = 0; i < blankDays; i++) {
+    result.push({
+      year,
+      month: String(month).padStart(2, '0'),
+      day: '',
+      week: '',
+      isEmpty: true,
+    })
+  }
+
+  // 2. 添加当前月份的日期
+  for (let day = 1; day <= lastDay.getDate(); day++) {
+    const date = new Date(year, month - 1, day)
+    result.push({
+      year,
+      month: String(month).padStart(2, '0'),
+      day: String(day).padStart(2, '0'),
+      week: weekObj[date.getDay()].week,
+      isEmpty: false,
+    })
+  }
+
+  // 3. 补充剩余空白使总数为7的倍数
+  const remaining = 7 - (result.length % 7)
+  if (remaining < 7) {
+    for (let i = 0; i < remaining; i++) {
+      result.push({
+        year,
+        month: String(month).padStart(2, '0'),
+        day: '',
+        week: '',
+        isEmpty: true,
+      })
+    }
+  }
+
+  return result
+}
 
 export interface IWeekDate {
   year: number
   month: string
   day: string
   week: string
+  isEmpty?: boolean // 新增字段，标识是否为空白占位
 }
 
 /**
@@ -42,6 +110,7 @@ export const getWeekDates = () => {
 
   // 获取当前日期
   const date = new Date()
+
   const currentDay = date.getDay() // 判断周几，0是周日
 
   // 调整日期到本周一
