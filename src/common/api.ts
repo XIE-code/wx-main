@@ -19,5 +19,7 @@ export const maintenanceSignatureApi = '/maint/signature' // 维保订单签字
 export const maintenanceListApi = '/maint/main_order' // 维保工单列表
 export const maintenanceFaultListApi = '/maint/fault_order' // 维保工单列表
 export const maintenanceSignInApi = '/maint/sign_in' // 维保签到
-
 export const TodayMaintenanceApi = '/maint/fault_today' // 今日维保清单
+
+export const liftWarningDetailApi = '/earlyWarning/infoList' // 电梯预警记录详情列表
+export const liftWarningAccelerationApi = '/earlyWarning/accelInfo' // 电梯预警记录加速度数据

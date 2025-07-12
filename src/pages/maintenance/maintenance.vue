@@ -12,7 +12,24 @@
     <!-- 页面的头部区域，显示当前月份和一周的日历。 -->
     <view class="time-header">
       <!-- 显示当前选中日期的年份和月份 -->
-      <view class="page-title">{{ currentDay.year }}年{{ currentDay.month }}月</view>
+      <view style="display: flex; flex-direction: row">
+        <wd-icon name="arrow-left" @click="preMonth()"></wd-icon>
+        <view class="page-title">{{ currentDay.year }}年{{ currentDay.month }}月</view>
+        <wd-icon name="arrow-right" @click="nextMonth()"></wd-icon>
+        <view style="display: flex; align-items: center; margin-left: 10px">
+          <!-- 添加正方形有色盒子 -->
+          <view style="width: 20rpx; height: 20rpx; background: #cd853f; margin-left: 20rpx"></view>
+          有维修计划
+        </view>
+        <view style="display: flex; align-items: center; margin-left: 10rpx">
+          <!-- 添加正方形有色盒子 -->
+          <view
+            style="width: 20rpx; height: 20rpx; background: #f0f8ff; border: 1px solid #cd853f"
+          ></view>
+          无维修计划
+        </view>
+      </view>
+
       <!-- 周日历部分 -->
       <view class="week" v-if="isCollapsed">
         <!-- <view class="weekdays">
@@ -22,13 +39,20 @@
         </view> -->
         <view class="week-days">
           <view
-            :class="`day ${idx === curDayIdx ? 'day-selected' : ''}`"
+            :class="`day ${idx === curDayIdx ? 'day-selected' : ''} ${
+              hasTaskDates[`${date.year}-${date.month}-${date.day}`] ? 'has-task' : ''
+            }`"
             v-for="(date, idx) in weekDates"
             :key="`${date.year}-${date.month}-${date.day}`"
             @click="handleClickDate(idx)"
           >
             <span class="day-date">{{ date.week }}</span>
             <span class="day-num">{{ date.day }}</span>
+            <!-- 添加蓝色小点 -->
+            <view
+              v-if="hasTaskDates[`${date.year}-${date.month}-${date.day}`]"
+              class="task-dot"
+            ></view>
           </view>
         </view>
       </view>
@@ -59,11 +83,19 @@
               'day',
               idx === curMonthDayIdx ? 'day-selected' : '',
               date.isEmpty ? 'day-empty' : '',
+              !date.isEmpty && hasTaskDates[`${date.year}-${date.month}-${date.day}`]
+                ? 'has-task'
+                : '',
             ]"
             @click="handleClickMonthDate(idx)"
           >
             <span class="day-date">{{ date.week }}</span>
             <span class="day-num">{{ date.day }}</span>
+            <!-- 添加蓝色小点 -->
+            <view
+              v-if="!date.isEmpty && hasTaskDates[`${date.year}-${date.month}-${date.day}`]"
+              class="task-dot"
+            ></view>
           </view>
         </view>
       </view>
@@ -142,33 +174,47 @@ const loadMonthData = (year: number, month: number) => {
   const todayIndex = monthDates.value.findIndex(
     (date) => `${date.year}-${date.month}-${date.day}` === today,
   )
-  if (todayIndex !== -1) {
-    curMonthDayIdx.value = todayIndex
-  }
+  curMonthDayIdx.value = todayIndex !== -1 ? todayIndex : 0
+
+  // 加载当月任务数据
+  fetchMonthTasks(year, month)
+}
+
+// 判断是否为今日
+const isToday = (date: { year: number; month: number; day: number }) => {
+  const today = dayjs()
+  return today.isSame(dayjs(`${date.year}-${date.month}-${date.day}`), 'day')
 }
 
 // 切换到上个月
 const preMonth = () => {
+  console.log('切换到上个月前:', currentYear.value, currentMonth.value)
   if (currentMonth.value === 1) {
     currentMonth.value = 12
     currentYear.value--
   } else {
     currentMonth.value--
   }
+  console.log('切换到上个月后:', currentYear.value, currentMonth.value)
   loadMonthData(currentYear.value, currentMonth.value)
+  // 确保月日历保持打开状态
+  isCollapsed.value = false
 }
 
-// 切换到下个月
+// 切换到上个月
 const nextMonth = () => {
+  console.log('切换到下个月前:', currentYear.value, currentMonth.value)
   if (currentMonth.value === 12) {
     currentMonth.value = 1
     currentYear.value++
   } else {
     currentMonth.value++
   }
+  console.log('切换到下个月后:', currentYear.value, currentMonth.value)
   loadMonthData(currentYear.value, currentMonth.value)
+  // 确保月日历保持打开状态
+  isCollapsed.value = false
 }
-
 // 触摸开始事件
 const handleTouchStart = (e: TouchEvent) => {
   touchstartX.value = e.touches[0].clientX
@@ -197,6 +243,13 @@ onMounted(() => {
   loadMonthData(currentYear.value, currentMonth.value)
   const today = dayjs().format('YYYY-MM-DD')
   getMaintenanceList(today)
+  // 加载当前周的任务数据
+  weekDates.value.forEach((date) => {
+    const dateStr = `${date.year}-${date.month}-${date.day}`
+    if (!hasTaskDates.value[dateStr]) {
+      getMaintenanceList(dateStr)
+    }
+  })
 })
 
 // 控制日历折叠状态
@@ -267,8 +320,11 @@ const getCardHeadTime = () => {
   return `${year}/${month}/${day} ${week}`
 }
 
+// 添加一个存储有任务日期的对象
+const hasTaskDates = ref<Record<string, boolean>>({})
 // 保养任务列表
 const maintenanceList = ref<IMaintenanceItem[]>([])
+
 // 获取保养任务列表
 const getMaintenanceList = (dateString: string) => {
   postMaintenanceList({
@@ -279,12 +335,33 @@ const getMaintenanceList = (dateString: string) => {
     .then((result) => {
       maintenanceList.value = result.list
       saveDataToStorage(result.list) // 保存到 localStorage
+
+      // 更新有任务的日期
+      hasTaskDates.value[dateString] = result.list.length > 0
     })
     .catch((err) => {
-      console.log('postMaintenanceList err :>> ', err)
       loadDataFromStorage() // 从 localStorage 加载数据
     })
 }
+
+// 添加获取当月所有任务的方法
+const fetchMonthTasks = async (year: number, month: number) => {
+  try {
+    const result = await postMaintenanceList({
+      time: `${year}-${String(month).padStart(2, '0')}`,
+      limit: 9999,
+      page: 1,
+    })
+    // 更新有任务的日期
+    result.list.forEach((item) => {
+      const date = dayjs(item.maintTime).format('YYYY-MM-DD')
+      hasTaskDates.value[date] = true
+    })
+  } catch (err) {
+    console.error('获取当月任务失败:', err)
+  }
+}
+
 // 存储数据到 localStorage
 const saveDataToStorage = (data) => {
   uni.setStorageSync('maintenanceList', JSON.stringify(data))
@@ -368,9 +445,9 @@ $color-card-item-box-shadow: 0px 0px 10px 0px rgba(0, 0, 0, 0.1); // 替换为�
   .page-title {
     @extend %font-size-xl;
     height: $rpx-32;
-    margin-left: $rpx-9;
+    margin-left: $rpx-12;
     font-weight: 700;
-    line-height: 1.6;
+    line-height: 1.2;
     color: $color-maintenance-title;
   }
   // 周日历
@@ -597,5 +674,24 @@ $color-card-item-box-shadow: 0px 0px 10px 0px rgba(0, 0, 0, 0.1); // 替换为�
 }
 .day-empty {
   visibility: hidden; // 或者设置其他样式来隐藏空白占位
+}
+
+.day {
+  position: relative;
+
+  .task-dot {
+    position: absolute;
+    bottom: 2px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background-color: #cd853f;
+  }
+
+  &.has-task {
+    border: 1px solid #cd853f !important;
+  }
 }
 </style>

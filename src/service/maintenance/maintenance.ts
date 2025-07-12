@@ -16,6 +16,8 @@ import {
   IMaintenanceSignInResponse,
   IMaintenanceSignatureParams,
   IMaintenanceSignatureResponse,
+  ITodayFaultRecordParams,
+  ITodayFaultRecordResponse,
 } from './type'
 
 /* 维修列表 */
@@ -38,7 +40,7 @@ export const postMaintenanceSignature = (params: IMaintenanceSignatureParams) =>
   return http.post<IMaintenanceSignatureResponse>(maintenanceSignatureApi, params)
 }
 
-/* 今日维保清单 */
-export const getTodayMaintenance = () => {
-  return http.post(TodayMaintenanceApi)
+/* 今日故障记录统计 */
+export const getTodayMaintenance = (params: ITodayFaultRecordParams) => {
+  return http.post<ITodayFaultRecordResponse>(TodayMaintenanceApi, params)
 }

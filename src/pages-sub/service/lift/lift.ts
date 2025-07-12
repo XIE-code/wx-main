@@ -6,6 +6,8 @@ import {
   liftAddApi,
   liftOneInfoApi,
   liftGetFloorApi,
+  liftWarningDetailApi,
+  liftWarningAccelerationApi,
 } from '@/common/api'
 import { http } from '@/utils/http'
 import {
@@ -23,6 +25,10 @@ import {
   ILiftOneInfoResponse,
   ILiftGetFloorParams,
   ILiftGetFloorResponse,
+  IEarlyWarningInfoListParams,
+  IEarlyWarningInfoListResponse,
+  IEarlyWarningAccelInfoParams,
+  IEarlyWarningAccelInfoResponse,
 } from './type'
 
 /* 故障代码 */
@@ -58,4 +64,14 @@ export const postLiftOneInfo = (params: ILiftOneInfoParams) => {
 /* 获取楼层信息 */
 export const postGetLiftFloor = (params: ILiftGetFloorParams) => {
   return http.post<ILiftGetFloorResponse>(liftGetFloorApi, params)
+}
+
+/* 电梯预警记录详情列表 */
+export const postLiftWarningDetail = (params: IEarlyWarningInfoListParams) => {
+  return http.post<IEarlyWarningInfoListResponse>(liftWarningDetailApi, params)
+}
+
+/* 电梯预警记录加速度数据 */
+export const postLiftWarningAcceleration = (params: IEarlyWarningAccelInfoParams) => {
+  return http.post<IEarlyWarningAccelInfoResponse>(liftWarningAccelerationApi, params)
 }

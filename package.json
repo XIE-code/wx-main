@@ -92,6 +92,8 @@
     "@dcloudio/uni-mp-xhs": "3.0.0-4020920240930001",
     "@dcloudio/uni-quickapp-webview": "3.0.0-4020920240930001",
     "@dcloudio/uni-ui": "^1.5.7",
+    "@qiun/ucharts": "2.5.0-20230101",
+    "@qiun/vue-ucharts": "2.5.0-20230101",
     "dayjs": "1.11.10",
     "mqtt": "3.0.0",
     "pinia": "2.0.36",

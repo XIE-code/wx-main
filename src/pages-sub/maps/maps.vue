@@ -120,29 +120,62 @@ const minHeight = 80
 const maxHeight = 500
 
 onMounted(() => {
-  // 确保在组件挂载时初始化地图上下文
+  const isAndroid = uni.getSystemInfoSync().platform === 'android'
+
+  if (isAndroid) {
+    uni.authorize({
+      scope: 'scope.userLocation',
+      success: () => initMap(),
+      fail: () => {
+        uni.showModal({
+          title: '提示',
+          content: '需要位置权限才能使用地图功能',
+          showCancel: false,
+        })
+      },
+    })
+  } else {
+    initMap()
+  }
+})
+const initMap = () => {
   mapCtx.value = uni.createMapContext('map', getCurrentInstance())
+
+  // 检查网络状态
+  uni.getNetworkType({
+    success: (res) => {
+      if (res.networkType === 'none') {
+        uni.showToast({
+          title: '网络不可用，请检查网络连接',
+          icon: 'none',
+        })
+        return
+      }
+      loadMapData()
+    },
+  })
+}
+
+const loadMapData = (retryCount = 0) => {
   uni.getLocation({
     type: 'gcj02',
     success(res) {
       latitude.value = res.latitude
       longitude.value = res.longitude
-      // 获取位置成功后再获取电梯列表
       fetchLiftData()
     },
-  })
-
-  // 通过坐标获取地址信息
-  qqmapsdk.reverseGeocoder({
-    location: {
-      latitude: 22.543099,
-      longitude: 114.057868,
+    fail() {
+      if (retryCount < 3) {
+        setTimeout(() => loadMapData(retryCount + 1), 1000)
+      } else {
+        // 使用默认位置
+        latitude.value = 22.543099
+        longitude.value = 114.057868
+        fetchLiftData()
+      }
     },
-    success(res) {
-      console.log('地址解析结果:', res.result.address)
-    },
   })
-})
+}
 
 // 处理标记点点击事件
 const handleMarkerTap = (e) => {

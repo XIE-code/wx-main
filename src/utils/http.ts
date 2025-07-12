@@ -4,7 +4,6 @@ import { convertSnakeToCamel } from '@/utils/tools'
 export const http = <T>(options: CustomRequestOptions) => {
   // 1. 返回 Promise 对象
   return new Promise<T>((resolve, reject) => {
-    console.log('options :>> ', options)
     uni.request({
       ...options,
       dataType: 'json',

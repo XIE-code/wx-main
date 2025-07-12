@@ -48,7 +48,6 @@
         >
           <view class="item-value__left">
             <wd-icon name="browse" :size="px2rpx(16)"></wd-icon>
-            0
             <!-- todo -->
           </view>
           <wd-button
@@ -105,6 +104,8 @@ const pageObj = ref<IKnowledgeDocumentListParams>({
   page: 1,
 })
 const categoryList = ref<IKnowledgeDocumentListResponse[]>([])
+console.log('测试数据', categoryList.value)
+
 /* 获取知识库二级目录列表 */
 const getPageKnowledgeDocumentList = (item: number) => {
   return postKnowledgeDocumentList(pageObj.value)
@@ -133,7 +134,7 @@ const handleClickFile = async (item: IKnowledgeDocumentListResponse) => {
     return
   }
 
-  const fileUrl = item.filePath.startsWith('http')
+  const fileUrl = item.filePath.startsWith('https')
     ? item.filePath
     : `${SERVER_BASEURL}${item.filePath}`
 
@@ -159,6 +160,8 @@ const handleClickFile = async (item: IKnowledgeDocumentListResponse) => {
       })
     })
   } catch (error) {
+    console.log('error :>> ', error)
+
     uni.showToast({
       title: error.message || '文件处理失败',
       icon: 'none',
@@ -258,7 +261,7 @@ $rpx-119: px2rpx(119);
   background: $color-white;
 
   :deep(.wd-cell.is-large.is-center) {
-    height: $rpx-48;
+    height: $rpx-55;
     padding: 0;
     background-color: transparent;
     .wd-cell__wrapper {
@@ -267,7 +270,7 @@ $rpx-119: px2rpx(119);
 
       .wd-cell__left {
         align-items: flex-start;
-        height: $rpx-48;
+        height: $rpx-55;
         margin-right: 0;
 
         .item-icon {
@@ -310,6 +313,7 @@ $rpx-119: px2rpx(119);
             justify-content: flex-end;
             height: $rpx-24;
             margin: 0;
+            margin-top: -$rpx-30;
             color: $color-white;
             background-color: $color-primary;
             border-radius: $rpx-12;

@@ -96,47 +96,37 @@ export interface IWeekDate {
  * 1. 获取当前日期，调整到周一
  * 2. 返回本周的周日历
  */
-export const getWeekDates = () => {
-  // 定义一周的映射关系
+export const getWeekDates = (date?: Date): IWeekDate[] => {
+  // 定义一周的映射关系（周一到周日）
   const weekObj = [
-    { idx: 0, week: '周日' },
     { idx: 1, week: '周一' },
     { idx: 2, week: '周二' },
     { idx: 3, week: '周三' },
     { idx: 4, week: '周四' },
     { idx: 5, week: '周五' },
     { idx: 6, week: '周六' },
+    { idx: 0, week: '周日' },
   ]
 
-  // 获取当前日期
-  const date = new Date()
+  const currentDate = date || new Date()
+  const currentDay = currentDate.getDay() // 0是周日，1是周一，...6是周六
 
-  const currentDay = date.getDay() // 判断周几，0是周日
-
-  // 调整日期到本周一
-  const startOfWeek = new Date(date)
-  startOfWeek.setDate(date.getDate() - ((currentDay + 6) % 7))
+  // 计算本周一的日期
+  const monday = new Date(currentDate)
+  monday.setDate(currentDate.getDate() - (currentDay === 0 ? 6 : currentDay - 1))
 
   const result: IWeekDate[] = []
 
-  // 复用一个 Date 对象
-  const dayOfWeek = new Date(startOfWeek)
-
+  // 生成一周的日期（周一到周日）
   for (let i = 0; i < 7; i++) {
-    // 设置日期为本周的第几天
-    dayOfWeek.setDate(startOfWeek.getDate() + i)
-
-    // 格式化日期
-    const year = dayOfWeek.getFullYear()
-    const month = String(dayOfWeek.getMonth() + 1).padStart(2, '0')
-    const day = String(dayOfWeek.getDate()).padStart(2, '0')
-    const weekIndex = dayOfWeek.getDay()
+    const day = new Date(monday)
+    day.setDate(monday.getDate() + i)
 
     result.push({
-      year,
-      month,
-      day,
-      week: weekObj[weekIndex].week,
+      year: day.getFullYear(),
+      month: String(day.getMonth() + 1).padStart(2, '0'),
+      day: String(day.getDate()).padStart(2, '0'),
+      week: weekObj.find((w) => w.idx === day.getDay())?.week || '周日',
     })
   }
 

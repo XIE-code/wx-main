@@ -95,7 +95,8 @@
       <!-- 待办事项 -->
       <view class="schedule">
         <text class="schedule-title">今日维保计划</text>
-        <view v-if="todoList.length === 0" class="schedule-item">暂无维保任务</view>
+        <!-- <view v-if="todoList.length === 0" class="schedule-item">暂无维保任务</view> -->
+        <wd-status-tip v-if="todoList.length === 0" type="content" tip="暂无维保任务" />
         <view
           class="schedule-item"
           @click="handleSignIn(item)"
@@ -335,7 +336,7 @@ const elevatorList = reactive([
   },
   {
     id: 6,
-    name: '今日维保',
+    name: '维保计划',
     url: gridStatic.maintenance,
     path: maintenancePage,
   },
@@ -428,7 +429,7 @@ const todayMaintenanceList = () => {
       if (Array.isArray(result)) {
         faultDataList.value = result.map((item) => ({
           elevatorName: item.elevatorName,
-          faultCount: item.fault_count,
+          faultCount: item.faultCount,
           faultSyn: item.faultSyn,
         }))
         faultCount.value = faultDataList.value.length
@@ -446,6 +447,7 @@ watch(faultDataList, (list) => {
         return `电梯名称：${item.elevatorName}\n故障描述：${item.faultSyn}\n故障次数：${item.faultCount}`
       })
       .join('\n\n')
+
     const title = `今天重点排查项目：${list.length}项`
 
     uni.showModal({

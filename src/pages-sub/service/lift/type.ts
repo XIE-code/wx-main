@@ -132,3 +132,45 @@ export interface IFloorInfo {
 export interface ILiftGetFloorResponse {
   list: IFloorInfo[] // 电梯楼层信息列表
 }
+
+/* 电梯预警记录详情列表请求参数 */
+export interface IEarlyWarningInfoListParams {
+  register_code: string // 电梯注册代码
+  trouble_code: string // 预警代码
+}
+
+/* 电梯预警记录详情列表单条业务数据 */
+export interface IEarlyWarningInfoListItem {
+  time: string // 预警最近出现时间
+  direction: string // 预警出现位置
+  range: string // 预警出现楼层范围
+  audioUrl: string // 预警音频URL
+  fileUrl: string // 预警加速度数据URL
+}
+
+/* 电梯预警记录详情列表响应数据 */
+export interface IEarlyWarningInfoListResponse {
+  code: string // 返回信息
+  data: IEarlyWarningInfoListItem[] // 业务数据
+}
+
+/* 电梯预警记录加速度数据请求参数 */
+export interface IEarlyWarningAccelInfoParams {
+  fileUrl: string // 预警加速度数据URL
+}
+
+/* 电梯预警记录加速度数据单条业务数据 */
+export interface IEarlyWarningAccelInfoItem {
+  timestamps: string // 出现时间点
+  accelerations: {
+    x: number // X 轴加速度
+    y: number // Y 轴加速度
+    z: number // Z 轴加速度
+  } // xyz 加速度数据
+}
+
+/* 电梯预警记录加速度数据响应数据 */
+export interface IEarlyWarningAccelInfoResponse {
+  code: string // 返回信息
+  data: IEarlyWarningAccelInfoItem[] // 业务数据
+}

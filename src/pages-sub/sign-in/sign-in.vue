@@ -54,6 +54,13 @@
             点击签到
           </button>
           <view>当前位置： {{ currentPosition.address }}</view>
+          <view style="margin-top: 80rpx">
+            <wd-table border :data="faultRecordData" height="400">
+              <wd-table-col align="center" width="33%" prop="elevatorName" label="电梯名称" />
+              <wd-table-col align="center" width="33%" prop="faultSyn" label="故障描述" />
+              <wd-table-col align="center" width="34%" prop="faultCount" label="故障次数" />
+            </wd-table>
+          </view>
         </view>
 
         <view v-if="maintenance.isMaintain === 2" class="clock-in">
@@ -265,6 +272,7 @@ import {
   postMaintenanceSignIn,
 } from '@/service/maintenance/maintenance'
 import { IElevatorInfo, IMaintenanceBasis } from '@/service/maintenance/type'
+import { getTodayMaintenance } from '@/service/maintenance/maintenance' //电梯故障记录统计
 /* utils */
 import { isNullOrUndefined, px2rpx, uniShowToast } from '@/utils/tools'
 /* constant */
@@ -315,8 +323,6 @@ const confirmPropertySignature = async () => {
     },
   })
 }
-
-const id = ref(null)
 
 const popupVisible = ref(false)
 
@@ -535,6 +541,31 @@ const getFaultList = async () => {
     isMaintainingTableState.value = true
   } else {
     isMaintainingTableState.value = false
+  }
+}
+// 获取路由的 id
+const id = ref(null)
+
+// 定义响应式变量存储故障记录数据
+const faultRecordData = ref<
+  {
+    elevatorName: string
+    faultSyn: string
+    faultCount: number
+  }[]
+>([])
+
+// 获取故障记录统计
+const getFaultRecord = async () => {
+  if (id.value) {
+    try {
+      const faultList = await getTodayMaintenance({ id: id.value })
+      faultRecordData.value = faultList
+
+      console.log('故障记录统计:', faultRecordData.value)
+    } catch {
+      uniShowToast('获取故障记录失败', error)
+    }
   }
 }
 
@@ -869,6 +900,7 @@ const handleSubmit = async () => {
 
 onLoad((options) => {
   id.value = +options.id
+  getFaultRecord()
 })
 
 onShow(() => {

@@ -3,9 +3,9 @@ export type btnType = {
   type: maintenanceBtnType
 }
 
-export type maintenanceBtnType = 'run' | 'maintenance' | 'breakdown' | 'warning'
+export type maintenanceBtnType = 'run' | 'maintenance' | 'breakdown' | 'warning' | 'info'
 export enum maintenanceBtnEnum {
-  // info = 'info',
+  info = 'info',
   run = 'run',
   maintenance = 'maintenance',
   breakdown = 'breakdown',
@@ -14,19 +14,29 @@ export enum maintenanceBtnEnum {
 
 export const monitorInfo = {
   name: '电梯名称',
-  brand: '电梯品牌',
-  model: '电梯型号',
-  tid: '电梯梯种',
+  variety: '电梯梯种',
   address: '电梯地址',
-  company: '使用单位',
-  maintenanceCompany: '维保企业',
+  villageId: '使用单位',
   userId1: '维保人员',
+  addTime: '创建时间',
 }
 
+// export const monitorInfo = {
+//   name: '电梯名称',
+//   brand: '电梯品牌',
+//   model: '电梯型号',
+//   tid: '电梯梯种',
+//   address: '电梯地址',
+//   company: '使用单位',
+//   maintenanceCompany: '维保企业',
+//   userId1: '维保人员',
+//   addTime: '创建时间',
+// }
+
 export const runInfoText = {
-  status: '电梯运行状态',
-  direction: '运行方向',
-  floor: '当前楼层',
+  // status: '电梯运行状态',
+  // direction: '运行方向',
+  // floor: '当前楼层',
   distance: '运行距离',
   maxSpeed: '最大运行速度',
   gmt: '最新推送时间',
@@ -92,6 +102,10 @@ export const btnListData = [
 
 export const fileListData = [
   {
+    name: '电梯信息',
+    type: maintenanceBtnEnum.info,
+  },
+  {
     name: '预警记录',
     type: maintenanceBtnEnum.warning,
   },
@@ -100,7 +114,7 @@ export const fileListData = [
   //   type: maintenanceBtnEnum.info,
   // },
   {
-    name: '维修记录',
+    name: '维保记录',
     type: maintenanceBtnEnum.maintenance,
   },
   {

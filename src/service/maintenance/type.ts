@@ -112,3 +112,25 @@ export interface IMaintenanceSignatureResponse {
   type: 1 | 2 | 3 // 人员类型，1：安全员，2：维保员，3：物业
   image: string // 签名URL
 }
+
+// 今日故障记录统计请求参数
+export interface ITodayFaultRecordParams {
+  id?: number // 电梯ID，单处查询单台电梯时才需要传值
+}
+
+// 今日故障记录统计业务数据
+export interface ITodayFaultRecordData {
+  fault_count: number // 故障出现次数
+  fault_syn: string // 故障描述
+  fault_start_time: string // 故障时间
+  first_fault_time: string // 首次出现时间
+}
+
+// 今日故障记录统计响应结果
+export interface ITodayFaultRecordResponse {
+  message: string // 返回信息
+  content: string // 返回信息
+  msg: string // 返回信息
+  code: string // 返回信息
+  data: ITodayFaultRecordData // 业务数据
+}

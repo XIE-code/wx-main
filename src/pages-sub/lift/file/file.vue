@@ -199,10 +199,12 @@ function handleClickBack() {
 
 // 定义电梯信息配置数据响应式变量
 const lift = ref(monitorInfo)
+console.log('电梯数据', lift)
 const liftInfo = ref<Partial<ILiftOneInfoResponse>>({
   name: null,
   elevatorNumber: null,
 })
+console.log('liftInfo', liftInfo)
 // 接收子组件传递的楼层数据
 const receivedFloor = ref(1)
 
@@ -336,13 +338,12 @@ const maintenanceList = ref([])
 
 const errorList = ref([])
 
-const showBtnContent = ref<maintenanceBtnType>(maintenanceBtnEnum.run)
+const showBtnContent = ref<maintenanceBtnType>(fileListData[0].type)
 
 //定义电梯监控的按钮列表
 // const btnList = ref<btnType[]>(btnListData)
 // 定义档案资料的按钮列表
 const fileList = ref<btnType[]>(fileListData)
-
 const warningList = ref([])
 
 // 对比数据差异，保证电梯点击按钮的时候不更新
@@ -379,6 +380,13 @@ const handleWarningAction = (row: any) => {
 
 const handleClickBtn = (item: any) => {
   showBtnContent.value = item.type
+  if (item.type === 'info') {
+    // 当点击信息按钮时，确保liftInfo数据已填充
+    if (!liftInfo.value || Object.keys(liftInfo.value).length === 0) {
+      // 可以在这里添加获取电梯信息的逻辑
+      console.log('显示电梯信息:', lift.value)
+    }
+  }
   if (item.type === 'maintenance') {
     http
       .post('/maint/maint_info', { elevator_id: liftInfo.value.elevatorId, limit: 10 })
