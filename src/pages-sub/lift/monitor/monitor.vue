@@ -149,14 +149,14 @@
         <wd-table v-if="showBtnContent === 'breakdown'" border :data="errorList" height="400">
           <wd-table-col
             align="center"
-            width="25%"
+            width="37%"
             prop="faultStartTime"
             label="开始时间"
           ></wd-table-col>
 
-          <wd-table-col align="center" width="25%" prop="faultSyn" label="故障描述"></wd-table-col>
-          <wd-table-col align="center" width="25%" prop="faultCode" label="故障码"></wd-table-col>
-          <wd-table-col align="center" width="25%" prop="repairType" label="状态"></wd-table-col>
+          <wd-table-col align="center" width="30%" prop="faultSyn" label="故障描述"></wd-table-col>
+          <!-- <wd-table-col align="center" width="25%" prop="faultCode" label="故障码"></wd-table-col> -->
+          <wd-table-col align="center" width="33%" prop="repairType" label="状态"></wd-table-col>
         </wd-table>
       </view>
     </view>

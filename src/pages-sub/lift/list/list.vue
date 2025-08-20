@@ -45,7 +45,11 @@
           :key="idx"
           @click="SecondClickItem(item)"
         >
-          <view class="item-title">{{ item.name }}</view>
+          <view class="item-title-container">
+            <view class="item-title">{{ item.name }}</view>
+            <wd-icon name="arrow-right" color="#999" :size="px2rpx(20)"></wd-icon>
+          </view>
+
           <!-- 电梯在线状态 -->
           <!-- <view class="item-status">
             <wd-icon
@@ -58,8 +62,12 @@
             </text>
           </view> -->
           <view class="content-bottom">
-            <view class="item-text">公司名称：{{ item.companyName }}</view>
             <view class="item-text">
+              <wd-icon name="note" color="rgb(255, 176, 23)" :size="px2rpx(16)"></wd-icon>
+              公司名称：{{ item.companyName }}
+            </view>
+            <view class="item-text">
+              <wd-icon name="phone" color="rgb(255, 176, 23)" :size="px2rpx(16)"></wd-icon>
               电梯数量：
               <span>{{ item.elevatorCount }}</span>
             </view>
@@ -73,9 +81,18 @@
           :key="idx"
           @click="ThreeClickItem(item)"
         >
-          <view class="item-title">{{ item.villageName }}</view>
-          <view class="item-text">小区名称: {{ item.villageName }}</view>
-          <view class="item-text">电梯数量: {{ item.elevatorCount }}</view>
+          <view class="item-title">
+            {{ item.villageName }}
+            <wd-icon name="arrow-right" color="#999" :size="px2rpx(20)"></wd-icon>
+          </view>
+          <view class="item-text">
+            <wd-icon name="lenovo" color="rgb(255, 176, 23)" :size="px2rpx(16)"></wd-icon>
+            小区名称: {{ item.villageName }}
+          </view>
+          <view class="item-text">
+            <wd-icon name="read" color="rgb(255, 176, 23)" :size="px2rpx(16)"></wd-icon>
+            电梯数量: {{ item.elevatorCount }}
+          </view>
         </view>
         <!-- 三级 -->
         <view
@@ -97,9 +114,18 @@
               {{ getItemOnline(item, 'text') }}
             </text>
           </view>
-          <view class="item-text">公司名称：{{ item.companyName }}</view>
-          <view class="item-text">维保人：{{ item.realname }}</view>
-          <view class="item-text">维保人电话：{{ item.phone }}</view>
+          <view class="item-text">
+            <wd-icon name="note" color="rgb(255, 176, 23)" :size="px2rpx(16)"></wd-icon>
+            公司名称：{{ item.companyName }}
+          </view>
+          <view class="item-text">
+            <wd-icon name="star-on" color="rgb(255, 176, 23)" :size="px2rpx(16)"></wd-icon>
+            维保人：{{ item.realname }}
+          </view>
+          <view class="item-text">
+            <wd-icon name="phone" color="rgb(255, 176, 23)" :size="px2rpx(16)"></wd-icon>
+            维保人电话：{{ item.phone }}
+          </view>
 
           <!-- <view class="elevator-count-container">
             <text>电梯数量：</text>
@@ -107,6 +133,13 @@
           </view> -->
         </view>
       </view>
+    </view>
+    <!-- 添加电梯按钮 -->
+    <view class="add-elevator-btn-container" v-if="flag === 'file'">
+      <button class="add-elevator-btn" @click="handleAddElevator">
+        <wd-icon name="add" :size="px2rpx(16)" color="white"></wd-icon>
+        添加电梯
+      </button>
     </view>
   </wrapper>
 </template>
@@ -123,14 +156,14 @@ import { ILiftListResponse } from '@/pages-sub/service/lift/type'
 import { px2rpx } from '@/utils/tools'
 /* constant */
 import { COLOR_SECONDARY } from '@/common/constant'
-import { indexPage, liftMonitorPage, liftFilePage } from '@/common/pages'
+import { indexPage, liftMonitorPage, liftFilePage, liftEnterPage } from '@/common/pages'
 
 const systemStore = useSystemStore()
 
 const flag = ref('')
-
 onLoad((options) => {
   flag.value = options.flag
+  console.log('测试', flag.value)
 })
 
 // 导航栏
@@ -237,6 +270,13 @@ const ThreeClickItem = (item: ILiftListResponse) => {
       console.log('postLiftList err :>> ', err)
     })
 }
+
+// 添加跳转方法
+const handleAddElevator = () => {
+  uni.navigateTo({
+    url: liftEnterPage,
+  })
+}
 </script>
 
 <style lang="scss" scoped>
@@ -244,7 +284,7 @@ $rpx-11: px2rpx(11);
 $rpx-16: px2rpx(16);
 $rpx-17: px2rpx(17);
 $rpx-19: px2rpx(19);
-
+$rpx-48: px2rpx(48);
 $rpx-92: px2rpx(92);
 $rpx150: px2rpx(150);
 $rpx200: px2rpx(200);
@@ -296,6 +336,41 @@ $rpx200: px2rpx(200);
   }
 }
 
+// 添加电梯按钮容器样式
+.add-elevator-btn-container {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: $rpx-16;
+  display: flex;
+  justify-content: center;
+  background-color: white; // 根据需要设置背景色
+  box-shadow: 0 $rpx-2 $rpx-4 rgba(0, 0, 0, 0.1); // 添加阴影
+}
+
+// 添加电梯按钮样式
+.add-elevator-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: $rpx-8;
+  width: 80%;
+  height: $rpx-48;
+  background-color: $color-secondary;
+  color: white;
+  border-radius: $rpx-24;
+  font-size: $rpx-16;
+  border: none;
+  box-shadow: 0 $rpx-4 $rpx-8 rgba(0, 122, 255, 0.2);
+  transition: all 0.3s ease;
+
+  &:active {
+    background-color: #0056b3;
+    transform: scale(0.98);
+  }
+}
+
 .scroll-box {
   flex-grow: 1;
   overflow: hidden;
@@ -307,6 +382,7 @@ $rpx200: px2rpx(200);
     height: 100%;
     overflow: scroll;
     background: $color-white;
+    padding-bottom: $rpx200;
     border-radius: $rpx-20 $rpx-20 0 0;
     @extend %padding-base;
 
@@ -320,9 +396,16 @@ $rpx200: px2rpx(200);
       background: $color-white;
       border-color: $color-secondary;
       border-style: solid;
-      border-width: $rpx-1 $rpx-1 $rpx-1 $rpx-3;
-      border-radius: $rpx-14 $rpx-12 $rpx-12 $rpx-14;
-      box-shadow: 0px $rpx-4 $rpx-8 0px $color-card-item-box-shadow;
+      border-width: $rpx-4 $rpx-1 $rpx-1 $rpx-3;
+      border-radius: $rpx-20 $rpx-12 $rpx-20 $rpx-12;
+      box-shadow: 0px $rpx-6 $rpx-20 0px $color-card-item-box-shadow;
+      cursor: pointer;
+      // 添加过渡效果，让放大过程更平滑
+      transition: transform 0.3s ease;
+      // 鼠标悬停时放大 1.05 倍
+      &:hover {
+        transform: scale(1.05) translateX(10px); // 放大 1.05 倍并向右平移 10px
+      }
 
       .content-bottom {
         margin-top: 16rpx; // 添加顶部间距使内容下移
@@ -345,6 +428,11 @@ $rpx200: px2rpx(200);
         text-align: left;
         letter-spacing: 0px;
         margin-bottom: 8rpx; // 增加文本间距
+        margin-top: 26rpx;
+      }
+      // 鼠标悬停时放大 1.05 倍
+      &:hover {
+        transform: scale(1.05);
       }
     }
 
@@ -354,13 +442,14 @@ $rpx200: px2rpx(200);
       gap: $rpx-6;
       justify-content: flex-start;
       padding: $rpx-12 $rpx-16 $rpx-12 $rpx-14;
-
       background: $color-white;
       border-color: $color-secondary;
       border-style: solid;
-      border-width: $rpx-1 $rpx-1 $rpx-1 $rpx-3;
-      border-radius: $rpx-14 $rpx-12 $rpx-12 $rpx-14;
+      border-width: $rpx-4 $rpx-1 $rpx-1 $rpx-3;
+      border-radius: $rpx-20 $rpx-12 $rpx-20 $rpx-12;
       box-shadow: 0px $rpx-4 $rpx-8 0px $color-card-item-box-shadow;
+      // 添加过渡效果，让放大过程更平滑
+      transition: transform 0.3s ease;
 
       .item-title {
         height: $rpx-19;
@@ -405,7 +494,32 @@ $rpx200: px2rpx(200);
         text-align: left;
         letter-spacing: 0px;
       }
+      // 鼠标悬停时放大 1.05 倍
+      &:hover {
+        transform: scale(1.05);
+      }
     }
+  }
+}
+.item-title-container {
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+// 定义新的卡片样式类
+.new-card-style {
+  background-color: white; // 对应 bg-white
+  border-radius: 1rem; // 对应 rounded-xl，1rem 约等于 16px
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); // 对应 shadow-md
+  padding: 1.25rem; // 对应 p-5
+  cursor: pointer; // 对应 cursor-pointer
+  border: 1px solid #f3f4f6; // 对应 border border-gray-100
+  transition: all 0.3s ease; // 对应 transition-all
+
+  &:hover {
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04); // 对应 hover:shadow-xl
+    transform: translateY(-2px); // 对应 hover:-translate-y-0.5
   }
 }
 </style>

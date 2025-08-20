@@ -134,3 +134,31 @@ export interface ITodayFaultRecordResponse {
   code: string // 返回信息
   data: ITodayFaultRecordData // 业务数据
 }
+
+/* 电梯故障处理请求参数 */
+export interface IMaintenanceFaultParams {
+  // 这里假设请求参数为空，你可根据实际情况补充
+}
+
+/* 故障列表项类型 */
+export interface IMaintenanceFaultListItem {
+  fault_code: string // 故障代码
+  fault_syn: string // 故障描述
+  fault_start_time: string // 故障时间
+  repair_type: '0' | '1' | '2' | '3' | '4' | '5' | '6' // 电梯维修状态,0:待审核;1待接警;2:待处理;3:到达现场处理中;4:维修完成;5误报确认;6自动修复
+}
+
+/* 电梯故障处理业务数据 */
+export interface IMaintenanceFaultData {
+  list: IMaintenanceFaultListItem[] // 故障列表
+  count: number // 统计数量
+}
+
+/* 电梯故障处理返回类型 */
+export interface IMaintenanceFaultResponse {
+  message: string // 返回信息
+  content: string // 返回信息
+  msg: string // 返回信息
+  code: string // 返回信息
+  data: IMaintenanceFaultData // 业务数据
+}

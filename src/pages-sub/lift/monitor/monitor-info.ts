@@ -3,13 +3,14 @@ export type btnType = {
   type: maintenanceBtnType
 }
 
-export type maintenanceBtnType = 'run' | 'maintenance' | 'breakdown' | 'warning' | 'info'
+export type maintenanceBtnType = 'run' | 'maintenance' | 'breakdown' | 'warning' | 'info' | 'effect'
 export enum maintenanceBtnEnum {
   info = 'info',
   run = 'run',
   maintenance = 'maintenance',
   breakdown = 'breakdown',
   warning = 'warning',
+  effect = 'effect',
 }
 
 export const monitorInfo = {
@@ -17,6 +18,7 @@ export const monitorInfo = {
   variety: '电梯梯种',
   address: '电梯地址',
   villageId: '使用单位',
+  speed: '最大速度(m/s)',
   userId1: '维保人员',
   addTime: '创建时间',
 }
@@ -122,7 +124,7 @@ export const fileListData = [
     type: maintenanceBtnEnum.breakdown,
   },
   {
-    name: '体检报告',
-    type: maintenanceBtnEnum.breakdown,
+    name: '维保效果',
+    type: maintenanceBtnEnum.effect,
   },
 ]

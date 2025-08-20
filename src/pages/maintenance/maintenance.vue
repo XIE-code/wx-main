@@ -16,17 +16,33 @@
         <wd-icon name="arrow-left" @click="preMonth()"></wd-icon>
         <view class="page-title">{{ currentDay.year }}年{{ currentDay.month }}月</view>
         <wd-icon name="arrow-right" @click="nextMonth()"></wd-icon>
-        <view style="display: flex; align-items: center; margin-left: 10px">
+        <view
+          style="display: flex; align-items: center; margin-left: 10px; font-size: 21rpx"
+          v-if="currentTab === 'maintenance'"
+        >
           <!-- 添加正方形有色盒子 -->
           <view style="width: 20rpx; height: 20rpx; background: #cd853f; margin-left: 20rpx"></view>
           有维修计划
         </view>
-        <view style="display: flex; align-items: center; margin-left: 10rpx">
+        <view
+          style="display: flex; align-items: center; margin-left: 10rpx; font-size: 21rpx"
+          v-if="currentTab === 'maintenance'"
+        >
           <!-- 添加正方形有色盒子 -->
           <view
             style="width: 20rpx; height: 20rpx; background: #f0f8ff; border: 1px solid #cd853f"
           ></view>
           无维修计划
+        </view>
+        <view
+          style="display: flex; align-items: center; margin-left: 10rpx; font-size: 21rpx"
+          v-if="currentTab === 'annual'"
+        >
+          <!-- 添加正方形有色盒子 -->
+          <view
+            style="width: 20rpx; height: 20rpx; background: #f0f8ff; border: 1px solid #ff4500"
+          ></view>
+          有年审工单
         </view>
       </view>
 
@@ -39,11 +55,13 @@
         </view> -->
         <view class="week-days">
           <view
-            :class="`day ${idx === curDayIdx ? 'day-selected' : ''} ${
+            :class="`day ${
+              currentTab === 'maintenance' ? 'maintenance-highlight' : 'annual-highlight'
+            } ${idx === curDayIdx ? 'day-selected' : ''} ${
               hasTaskDates[`${date.year}-${date.month}-${date.day}`] ? 'has-task' : ''
             }`"
             v-for="(date, idx) in weekDates"
-            :key="`${date.year}-${date.month}-${date.day}`"
+            :key="`week-${date.year}-${date.month}-${date.day}`"
             @click="handleClickDate(idx)"
           >
             <span class="day-date">{{ date.week }}</span>
@@ -78,9 +96,10 @@
         <view class="month-days">
           <view
             v-for="(date, idx) in monthDates"
-            :key="`${date.year}-${date.month}-${date.day}`"
+            :key="`month-${date.year}-${date.month}-${date.day || idx}`"
             :class="[
               'day',
+              currentTab === 'maintenance' ? 'maintenance-highlight' : 'annual-highlight',
               idx === curMonthDayIdx ? 'day-selected' : '',
               date.isEmpty ? 'day-empty' : '',
               !date.isEmpty && hasTaskDates[`${date.year}-${date.month}-${date.day}`]
@@ -99,40 +118,68 @@
           </view>
         </view>
       </view>
-
       <!-- 显示当前选中日期的详细时间信息，如“2024/10/10 星期四” -->
       <view class="card-head">
-        <view class="head-circle"></view>
-        <view class="head-title">{{ getCardHeadTime() }}</view>
+        <view
+          class="annual-audit-text"
+          :class="currentTab === 'maintenance' ? 'maintenance' : 'annual'"
+          @click="fetchData(currentDay.year + '-' + currentDay.month + '-' + currentDay.day)"
+        >
+          <wd-icon name="list"></wd-icon>
+          点击查看{{ tabTitle }}
+        </view>
+        <view class="head-content">
+          <view class="head-circle"></view>
+          <view class="head-title">{{ getCardHeadTime() }}</view>
+        </view>
       </view>
     </view>
 
-    <!-- 页面的主要内容区域，显示保养任务列表。 -->
+    <!-- 页面的主要内容区域，显示年审排班列表。 -->
     <view class="content">
       <view class="scroll-box">
         <!-- 页面为空的时候显示今日暂无维保任务 -->
         <view v-if="maintenanceList.length === 0" class="no-maintenance-tasks">
           今日暂无维保任务
         </view>
-        <view
-          class="card-item"
-          @click="handleSignIn(item)"
-          v-for="(item, idx) in maintenanceList"
-          :key="idx"
-        >
-          <view class="item-title">{{ item.eleName }}</view>
-          <view class="item-maintenance">保养类型：{{ item.maintType }}</view>
-          <view class="item-maintenance">
-            保养状态：
-            <text :class="getItemInfoByMaintenanceType('color', item.isMaintain)">
-              {{ getItemInfoByMaintenanceType('text', item.isMaintain) }}
-            </text>
+        <template v-if="currentTab === 'maintenance'">
+          <view
+            class="card-item"
+            @click="handleSignIn(item)"
+            v-for="(item, idx) in maintenanceList"
+            :key="idx"
+          >
+            <view class="item-title">{{ item.eleName }}</view>
+            <view class="item-maintenance">保养类型：{{ item.maintType }}</view>
+            <view class="item-maintenance">
+              保养状态：
+              <text :class="getItemInfoByMaintenanceType('color', item.isMaintain)">
+                {{ getItemInfoByMaintenanceType('text', item.isMaintain) }}
+              </text>
+            </view>
+            <view class="item-address">
+              <image class="item-address-svg" :src="svgStatic.address" mode="scaleToFill"></image>
+              <text class="item-address-text">{{ item.address }}</text>
+            </view>
           </view>
-          <view class="item-address">
-            <image class="item-address-svg" :src="svgStatic.address" mode="scaleToFill"></image>
-            <text class="item-address-text">{{ item.address }}</text>
+        </template>
+        <template v-if="currentTab === 'annual'">
+          <view class="card-item" v-for="(item, idx) in maintenanceList" :key="idx">
+            <view class="item-title">{{ item.eleName }}</view>
+            <view class="item-maintenance">年审类型：{{ item.maintType }}</view>
+            <view class="item-maintenance">保养时间：{{ item.maintTime }}</view>
+            <view class="item-maintenance">
+              保养状态：
+              <text :class="getItemInfoAnnual('color', item.isMaintain)">
+                {{ getItemInfoAnnual('text', item.isMaintain) }}
+              </text>
+            </view>
+            <view class="item-address">
+              <image class="item-address-svg" :src="svgStatic.address" mode="scaleToFill"></image>
+              <text class="item-address-text">{{ item.address }}</text>
+            </view>
           </view>
-        </view>
+        </template>
       </view>
     </view>
   </wrapper>
@@ -144,7 +191,7 @@
 /* component */
 import xmTabbar from '@/components/xm-tabbar/xm-tabbar.vue'
 import wrapper from '@/layouts/wrapper.vue'
-
+/* api */
 import dayjs from 'dayjs'
 // svg
 import { svgStatic } from '@/common/static'
@@ -153,6 +200,7 @@ import { getWeekDates, getMonthDates } from '@/utils/tools'
 
 import type { IWeekDate } from '@/utils/tools'
 import { postMaintenanceList } from '@/service/maintenance/maintenance'
+import { postAnnualAudit } from '@/service/Annual/annual'
 import { IMaintenanceItem, isMaintainType } from '@/service/maintenance/type'
 import { signInPage } from '@/common/pages'
 import { ref, onMounted, computed } from 'vue'
@@ -178,12 +226,6 @@ const loadMonthData = (year: number, month: number) => {
 
   // 加载当月任务数据
   fetchMonthTasks(year, month)
-}
-
-// 判断是否为今日
-const isToday = (date: { year: number; month: number; day: number }) => {
-  const today = dayjs()
-  return today.isSame(dayjs(`${date.year}-${date.month}-${date.day}`), 'day')
 }
 
 // 切换到上个月
@@ -239,29 +281,41 @@ const handleSwipe = () => {
   }
 }
 
-onMounted(() => {
-  loadMonthData(currentYear.value, currentMonth.value)
-  const today = dayjs().format('YYYY-MM-DD')
-  getMaintenanceList(today)
-  // 加载当前周的任务数据
-  weekDates.value.forEach((date) => {
-    const dateStr = `${date.year}-${date.month}-${date.day}`
-    if (!hasTaskDates.value[dateStr]) {
-      getMaintenanceList(dateStr)
-    }
-  })
-})
-
 // 控制日历折叠状态
 const isCollapsed = ref(true)
+const currentTab = ref('maintenance') // 当前选中的标签
+const tabTitle = computed(() => (currentTab.value === 'maintenance' ? '年审排班' : '日常维保任务'))
+
+const fetchData = (dateString: string) => {
+  if (currentTab.value === 'maintenance') {
+    handleAnnualAudit(dateString)
+    currentTab.value = 'annual'
+    uni.showToast({
+      title: '切换年审排班成功',
+      icon: 'none',
+    })
+  } else {
+    getMaintenanceList(dateString)
+    currentTab.value = 'maintenance'
+    uni.showToast({
+      title: '切换日常维保任务成功',
+      icon: 'none',
+    })
+  }
+  // 重新加载当月数据
+  loadMonthData(currentYear.value, currentMonth.value)
+}
 
 onMounted(() => {
   const currentDate = new Date()
   const year = currentDate.getFullYear()
   const month = currentDate.getMonth() + 1
-  monthDates.value = getMonthDates(year, month)
-  // 获取到当天的日期字符串
+  loadMonthData(year, month)
+
   const today = dayjs().format('YYYY-MM-DD')
+  // fetchData(today) // 获取当天的保养任务列表
+  getMaintenanceList(today)
+
   // 查找当天在 monthDates 中的索引
   const todayIndex = monthDates.value.findIndex(
     (date) => `${date.year}-${date.month}-${date.day}` === today,
@@ -303,7 +357,11 @@ const handleClickDate = (index: number) => {
   curDayIdx.value = index
   curMonthDayIdx.value = -1 // 表示当前选中的是周日历
   const dateString = `${currentDay.value.year}-${currentDay.value.month}-${currentDay.value.day}`
-  getMaintenanceList(dateString)
+  if (currentTab.value === 'maintenance') {
+    getMaintenanceList(dateString)
+  } else {
+    handleAnnualAudit(dateString) // 固定日期
+  }
 }
 
 /* 更换月日历当前日期 */
@@ -311,7 +369,11 @@ const handleClickMonthDate = (index: number) => {
   curMonthDayIdx.value = index
   curDayIdx.value = -1 // 表示当前选中的是月日历
   const dateString = `${currentDay.value.year}-${currentDay.value.month}-${currentDay.value.day}`
-  getMaintenanceList(dateString)
+  if (currentTab.value === 'maintenance') {
+    getMaintenanceList(dateString)
+  } else {
+    handleAnnualAudit(dateString) // 固定日期
+  }
 }
 
 /* 获取card头部时间 */
@@ -347,21 +409,39 @@ const getMaintenanceList = (dateString: string) => {
 // 添加获取当月所有任务的方法
 const fetchMonthTasks = async (year: number, month: number) => {
   try {
-    const result = await postMaintenanceList({
-      time: `${year}-${String(month).padStart(2, '0')}`,
-      limit: 9999,
-      page: 1,
-    })
-    // 更新有任务的日期
-    result.list.forEach((item) => {
-      const date = dayjs(item.maintTime).format('YYYY-MM-DD')
-      hasTaskDates.value[date] = true
-    })
+    // 清空之前的任务标记
+    hasTaskDates.value = {}
+
+    // 获取维保任务
+    if (currentTab.value === 'maintenance') {
+      const maintResult = await postMaintenanceList({
+        time: `${year}-${String(month).padStart(2, '0')}`,
+        limit: 9999,
+        page: 1,
+      })
+      // 更新有维保任务的日期
+      maintResult.list.forEach((item) => {
+        const date = dayjs(item.maintTime).format('YYYY-MM-DD')
+        hasTaskDates.value[date] = true
+      })
+    }
+    // 获取年审任务
+    else {
+      const annualResult = await postAnnualAudit({
+        time: `${year}-${String(month).padStart(2, '0')}`,
+        limit: 9999,
+        page: 1,
+      })
+      // 更新有年审任务的日期
+      annualResult.list.forEach((item) => {
+        const date = dayjs(item.maintTime).format('YYYY-MM-DD')
+        hasTaskDates.value[date] = true
+      })
+    }
   } catch (err) {
     console.error('获取当月任务失败:', err)
   }
 }
-
 // 存储数据到 localStorage
 const saveDataToStorage = (data) => {
   uni.setStorageSync('maintenanceList', JSON.stringify(data))
@@ -375,11 +455,6 @@ const loadDataFromStorage = () => {
   }
 }
 
-// 页面初始化时立即加载当前日期的保养任务
-onMounted(() => {
-  const today = dayjs().format('YYYY-MM-DD')
-  getMaintenanceList(today)
-})
 // 小程序启动，或从后台进入前台显示的时候触发，页面显示时重新加载数据
 onShow(() => {
   // 隐藏底部标签栏
@@ -402,7 +477,22 @@ const getItemInfoByMaintenanceType = (type: itemType, isMaintain: isMaintainType
     return maintenanceTypeArray[isMaintain - 1]
   }
 }
+const getItemInfoAnnual = (type: itemType, isMaintain: number) => {
+  const statusMap = {
+    0: { color: 'wait', text: '未开始' },
+    2: { color: 'finish', text: '已完成' },
+    3: { color: 'current', text: '进行中' },
+    4: { color: 'timeout', text: '逾期签到' },
+  }
 
+  if (type === 'color') {
+    return `font-${statusMap[isMaintain]?.color || 'wait'}`
+  }
+
+  if (type === 'text') {
+    return statusMap[isMaintain]?.text || '未知状态'
+  }
+}
 const handleSignIn = (todo: IMaintenanceItem) => {
   uni.navigateTo({ url: signInPage + `?id=${todo.id}` })
 }
@@ -410,6 +500,33 @@ const handleSignIn = (todo: IMaintenanceItem) => {
 // 切换日历折叠状态
 const toggleCalendar = () => {
   isCollapsed.value = !isCollapsed.value
+}
+
+// 点击按钮年审排班
+const handleAnnualAudit = (dateString: string) => {
+  postAnnualAudit({
+    limit: 10,
+    page: 1,
+    time: dateString,
+  })
+    .then((res) => {
+      console.log('年审排班成功:', res.list)
+      maintenanceList.value = res.list
+      saveDataToStorage(res.list)
+
+      // 更新有年审任务的日期
+      res.list.forEach((item) => {
+        const date = dayjs(item.maintTime).format('YYYY-MM-DD')
+        hasTaskDates.value[date] = true
+      })
+    })
+    .catch((error) => {
+      console.error('年审排班失败:', error)
+      uni.showToast({
+        title: '年审排班失败',
+        icon: 'none',
+      })
+    })
 }
 </script>
 
@@ -447,7 +564,7 @@ $color-card-item-box-shadow: 0px 0px 10px 0px rgba(0, 0, 0, 0.1); // 替换为�
     height: $rpx-32;
     margin-left: $rpx-12;
     font-weight: 700;
-    line-height: 1.2;
+    line-height: 1;
     color: $color-maintenance-title;
   }
   // 周日历
@@ -493,6 +610,25 @@ $color-card-item-box-shadow: 0px 0px 10px 0px rgba(0, 0, 0, 0.1); // 替换为�
       }
     }
 
+    // 维保任务高亮样式
+    .maintenance-highlight {
+      .task-dot {
+        background-color: #cd853f;
+      }
+      &.has-task {
+        border-color: #cd853f !important;
+      }
+    }
+
+    // 年审任务高亮样式
+    .annual-highlight {
+      .task-dot {
+        background-color: #ff4500; // 修改为绿色
+      }
+      &.has-task {
+        border-color: #ff4500 !important; // 修改为绿色
+      }
+    }
     .day-selected {
       background: $color-day-border;
       border-color: $color-date-select-border;
@@ -531,6 +667,7 @@ $color-card-item-box-shadow: 0px 0px 10px 0px rgba(0, 0, 0, 0.1); // 替换为�
       padding: $rpx-1 $rpx-2;
       border: $rpx-1 solid $color-day-border;
       border-radius: $rpx-8;
+      position: relative;
       .day-date {
         width: $rpx-28;
         height: $rpx-18;
@@ -557,28 +694,78 @@ $color-card-item-box-shadow: 0px 0px 10px 0px rgba(0, 0, 0, 0.1); // 替换为�
     }
   }
   // card
+  // .card-head {
+  //   @extend %flex-column;
+  //   gap: $rpx-9;
+  //   justify-content: flex-start;
+  //   width: 100%;
+  //   height: $rpx-130;
+  //   padding: $rpx-11 $rpx-10 $rpx-27;
+  //   margin-top: $rpx-10;
+  //   background: $color-card-head;
+  //   border-radius: $rpx-20 $rpx-20 0 0;
+
+  //   .head-circle {
+  //     width: $rpx-8;
+  //     height: $rpx-8;
+  //     margin-left: $rpx-9;
+  //     background: $color-date-select-border;
+  //     border-radius: 50%;
+  //   }
+  //   .head-title {
+  //     @extend %font-size-base;
+  //     font-weight: 500;
+  //     line-height: 160%;
+  //     color: rgb(236, 236, 236);
+  //   }
+  // }
   .card-head {
-    @extend %flex-center;
-    gap: $rpx-9;
+    @extend %flex-column;
+    gap: $rpx-8;
     justify-content: flex-start;
     width: 100%;
-    height: $rpx-64;
-    padding: $rpx-11 $rpx-10 $rpx-27;
+    height: auto;
+    padding: 0 $rpx-10 $rpx-27;
     margin-top: $rpx-10;
     background: $color-card-head;
     border-radius: $rpx-20 $rpx-20 0 0;
-    .head-circle {
-      width: $rpx-8;
-      height: $rpx-8;
-      margin-left: $rpx-9;
-      background: $color-date-select-border;
-      border-radius: 50%;
-    }
-    .head-title {
-      @extend %font-size-base;
+
+    .annual-audit-text {
+      @extend %flex-row;
       font-weight: 500;
-      line-height: 160%;
-      color: rgb(236, 236, 236);
+      color: white;
+      background: #1e90ff;
+      width: calc(100% + #{$rpx-10} * 2); // 加上左右padding的宽度
+      margin-left: -$rpx-10; // 向左偏移padding值
+      padding: $rpx-11 $rpx-10;
+      border-radius: $rpx-20 $rpx-20 0 0; // 保持圆角
+
+      &.maintenance {
+        background: #1e90ff; // 维保任务背景色
+      }
+
+      &.annual {
+        background-color: #cd853f; // 年审任务背景色
+      }
+    }
+
+    .head-content {
+      @extend %flex-center;
+      gap: $rpx-9;
+      justify-content: flex-start;
+      .head-circle {
+        width: $rpx-8;
+        height: $rpx-8;
+        background: $color-date-select-border;
+        border-radius: 50%;
+      }
+
+      .head-title {
+        @extend %font-size-base;
+        font-weight: 500;
+        line-height: 160%;
+        color: rgb(236, 236, 236);
+      }
     }
   }
 }
@@ -601,7 +788,7 @@ $color-card-item-box-shadow: 0px 0px 10px 0px rgba(0, 0, 0, 0.1); // 替换为�
       @extend %flex-column;
       gap: $rpx-6;
       justify-content: flex-start;
-      height: $rpx-130;
+      height: auto;
       padding: $rpx-12 $rpx-16 $rpx-12 $rpx-14;
 
       background: $color-white;
@@ -687,11 +874,24 @@ $color-card-item-box-shadow: 0px 0px 10px 0px rgba(0, 0, 0, 0.1); // 替换为�
     width: 4px;
     height: 4px;
     border-radius: 50%;
-    background-color: #cd853f;
   }
 
-  &.has-task {
-    border: 1px solid #cd853f !important;
+  &.maintenance-highlight {
+    .task-dot {
+      background-color: #cd853f;
+    }
+    &.has-task {
+      border: 1px solid #cd853f !important;
+    }
+  }
+
+  &.annual-highlight {
+    .task-dot {
+      background-color: #ff4500;
+    }
+    &.has-task {
+      border: 1px solid #ff4500 !important;
+    }
   }
 }
 </style>

@@ -117,6 +117,13 @@
           }
         },
         {
+          "path": "sign-in/fault-information",
+          "type": "page",
+          "style": {
+            "navigationBarTitleText": "预警详情"
+          }
+        },
+        {
           "path": "sign-in/sign-in",
           "type": "page",
           "layout": "default",
@@ -178,6 +185,14 @@
           "layout": "default",
           "style": {
             "navigationBarTitleText": "电梯信息录入"
+          }
+        },
+        {
+          "path": "lift/file/effect",
+          "type": "page",
+          "layout": "default",
+          "style": {
+            "navigationBarTitleText": "维保效果"
           }
         },
         {

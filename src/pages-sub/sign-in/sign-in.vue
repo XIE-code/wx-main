@@ -56,9 +56,14 @@
           <view>当前位置： {{ currentPosition.address }}</view>
           <view style="margin-top: 80rpx">
             <wd-table border :data="faultRecordData" height="400">
-              <wd-table-col align="center" width="33%" prop="elevatorName" label="电梯名称" />
-              <wd-table-col align="center" width="33%" prop="faultSyn" label="故障描述" />
-              <wd-table-col align="center" width="34%" prop="faultCount" label="故障次数" />
+              <wd-table-col align="center" width="25%" prop="elevatorName" label="电梯名称" />
+              <wd-table-col align="center" width="25%" prop="faultSyn" label="故障描述" />
+              <wd-table-col align="center" width="25%" prop="faultCount" label="故障次数" />
+              <wd-table-col align="center" prop="pillRemark" label="操作" width="25%">
+                <template #value="{ row }">
+                  <wd-button type="text" @click="handleFaultDetail(row)">查看</wd-button>
+                </template>
+              </wd-table-col>
             </wd-table>
           </view>
         </view>
@@ -561,7 +566,6 @@ const getFaultRecord = async () => {
     try {
       const faultList = await getTodayMaintenance({ id: id.value })
       faultRecordData.value = faultList
-
       console.log('故障记录统计:', faultRecordData.value)
     } catch {
       uniShowToast('获取故障记录失败', error)
@@ -576,6 +580,7 @@ const getMaintenanceDetail = (id: number) => {
       liftInfo.value = result.ele
       maintenance.value = result.basis
       getSetting()
+      console.log('1231', liftInfo)
     })
     .catch((err) => {
       console.log('postMaintenanceDetail err:>> ', err)
@@ -896,6 +901,17 @@ const handleSubmit = async () => {
     })
 
   console.log('signatureValue :>> ', signatureValue.value)
+}
+
+// 跳转到电梯故障信息页面
+const handleFaultDetail = (row) => {
+  const { elevatorName, faultSyn } = row
+  const url = `/pages-sub/sign-in/fault-information?id=${
+    id.value
+  }&elevatorName=${encodeURIComponent(elevatorName)}&faultSyn=${encodeURIComponent(faultSyn)}`
+  uni.navigateTo({
+    url,
+  })
 }
 
 onLoad((options) => {

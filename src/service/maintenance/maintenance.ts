@@ -5,6 +5,7 @@ import {
   maintenanceSignatureApi,
   maintenanceImgUploadApi,
   TodayMaintenanceApi,
+  maintenanceFaultInfoApi,
 } from '@/common/api'
 import { http } from '@/utils/http'
 import {
@@ -18,6 +19,8 @@ import {
   IMaintenanceSignatureResponse,
   ITodayFaultRecordParams,
   ITodayFaultRecordResponse,
+  IMaintenanceFaultParams,
+  IMaintenanceFaultResponse,
 } from './type'
 
 /* 维修列表 */
@@ -43,4 +46,14 @@ export const postMaintenanceSignature = (params: IMaintenanceSignatureParams) =>
 /* 今日故障记录统计 */
 export const getTodayMaintenance = (params: ITodayFaultRecordParams) => {
   return http.post<ITodayFaultRecordResponse>(TodayMaintenanceApi, params)
+}
+
+/* 电梯故障处理 */
+export const postMaintenanceFault = (params: IMaintenanceFaultParams) => {
+  return http.post<IMaintenanceFaultResponse>(maintenanceFaultInfoApi, params)
+}
+
+/* 年审排班 */
+export const postAnnualAudit = (params: IMaintenanceFaultParams) => {
+  return http.post<IMaintenanceFaultResponse>(maintenanceFaultInfoApi, params)
 }

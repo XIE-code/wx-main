@@ -36,18 +36,18 @@
           @row-click="handleClickTableItem"
           customClass="custom-maintenance"
         >
-          <wd-table-col align="center" width="20%" prop="faultSyn" label="故障描述"></wd-table-col>
-          <wd-table-col align="center" width="20%" prop="faultCode" label="故障代码"></wd-table-col>
-          <wd-table-col align="center" width="20%" prop="eleName" label="所属电梯"></wd-table-col>
+          <wd-table-col align="center" width="25%" prop="faultSyn" label="故障描述"></wd-table-col>
+          <!-- <wd-table-col align="center" width="20%" prop="faultCode" label="故障代码"></wd-table-col> -->
+          <wd-table-col align="center" width="25%" prop="eleName" label="所属电梯"></wd-table-col>
           <wd-table-col
             align="center"
-            width="20%"
+            width="25%"
             prop="faultStartTime"
             label="故障时间"
           ></wd-table-col>
           <wd-table-col
             align="center"
-            width="20%"
+            width="25%"
             prop="repairType"
             label="工单状态"
           ></wd-table-col>

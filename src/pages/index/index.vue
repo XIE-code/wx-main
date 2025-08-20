@@ -114,16 +114,6 @@
         </view>
       </view>
     </view>
-    <!-- 新增故障信息列表 -->
-    <!-- <view class="fault-info-list">
-      <text class="fault-info-title">故障信息列表</text>
-      <view v-for="(item, index) in faultDataList" :key="item.repairId" class="fault-info-item">
-        <view>序号：{{ index + 1 }}</view>
-        <view>电梯名称：{{ item.elevatorName }}</view>
-        <view>故障描述：{{ item.faultSyn }}</view>
-        <view>故障次数：{{ item.faultCount }}</view>
-      </view>
-    </view> -->
   </wrapper>
   <xmTabbar></xmTabbar>
 </template>
@@ -135,15 +125,13 @@ import Wrapper from '@/layouts/wrapper.vue'
 /* tools */
 import { px2rpx } from '@/utils/tools'
 /* svg,image */
-import { svgStatic, imageStatic, tabbarStatic, gridStatic } from '@/common/static'
+import { svgStatic, imageStatic, gridStatic } from '@/common/static'
 /* api */
-import mqtt from 'mqtt/dist/mqtt'
 
 import { getTodayMaintenance } from '@/service/maintenance/maintenance'
 import type { IMaintenanceItem, isMaintainType } from '@/service/maintenance/type'
 import {
   knowledgeCompanyPage,
-  liftEnterPage,
   liftListPage,
   shopPage,
   signInPage,
@@ -167,8 +155,14 @@ const hasNewMessage = ref(false)
 function handleNotificationClick() {
   hasNewMessage.value = false
   const url = forewarningPage // 跳转到今日维保页面
+  handlePageNavigation(url)
+}
+
+// 封装页面跳转函数
+const handlePageNavigation = (url: string) => {
   if (isNavigating.value) return
   isNavigating.value = true
+
   if (isTabBarPage(url)) {
     const tabBarIndex = tabBarPages.findIndex((page) => url.includes(page))
     systemStore.setTabBarIdx(tabBarIndex)
@@ -184,34 +178,32 @@ function handleNotificationClick() {
         isNavigating.value = false
       },
     })
+  } else {
+    // 对于非tabBar页面，也重置tabBar索引为0
+    uni.redirectTo({
+      url,
+      complete: () => {
+        isNavigating.value = false
+      },
+    })
   }
 }
-
-let client: mqtt.MqttClient | null = null
-
 const connectToMQTT = () => {
   // 连接配置
   const options: mqtt.IClientOptions = {
     username: import.meta.env.VITE_MQTT_USERNAME,
     password: import.meta.env.VITE_MQTT_PASSWORD,
-    clientId: 'vue_mqtt_client_' + Math.random().toString(16).substr(2, 8),
+    clientId: `vue_mqtt_client_${Math.random().toString(16).slice(2, 10)}`, // 替换 substr 方法
   }
 
-  // 创建MQTT客户端
-  // #ifdef H5
-  client = mqtt.connect(import.meta.env.VITE_MQTT_URL, options)
-  // #endif
-
-  // #ifdef MP-WEIXIN
-  client = mqtt.connect('wxs://sharemarttech.com:8084/mqtt', options)
-  // #endif
+  const client: mqtt.MqttClient = mqtt.connect(import.meta.env.VITE_MQTT_URL, options)
 
   const topic = `fault/#`
   // 连接成功时的回调
   client.on('connect', () => {
     console.log('连接成功')
     // 主题 :status/特种设备号
-    client.subscribe(topic, (err) => {
+    client.subscribe(topic, (err: Error | null) => {
       if (err) {
         console.error('订阅失败', err)
       } else {
@@ -221,12 +213,12 @@ const connectToMQTT = () => {
   })
 
   // 接收到消息时的回调
-  client.on('message', (topic, message) => {
+  client.on('message', (_topic: string, _message: Buffer) => {
     hasNewMessage.value = true
   })
 
   // 错误处理
-  client.on('error', (err) => {
+  client.on('error', (err: Error) => {
     console.error('MQTT 错误:', err)
   })
 
@@ -290,8 +282,7 @@ const handleGridItemClick = (item) => {
     })
   } else {
     // 对于非tabBar页面，也重置tabBar索引为0
-    systemStore.setTabBarIdx(0)
-    uni.navigateTo({
+    uni.redirectTo({
       url: item.path,
       complete: () => {
         isNavigating.value = false
@@ -310,7 +301,7 @@ const elevatorList = reactive([
   },
   {
     id: 2,
-    name: '档案资料',
+    name: '电梯档案',
     url: gridStatic.file,
 
     // path: liftListPage + '?flag=file',
@@ -322,12 +313,12 @@ const elevatorList = reactive([
     url: gridStatic.knowledge,
     path: knowledgeCompanyPage,
   },
-  {
-    id: 4,
-    name: '添加电梯',
-    url: gridStatic.add,
-    path: liftEnterPage,
-  },
+  // {
+  //   id: 4,
+  //   name: '添加电梯',
+  //   url: gridStatic.add,
+  //   path: liftEnterPage,
+  // },
   {
     id: 5,
     name: '商城',
@@ -340,12 +331,12 @@ const elevatorList = reactive([
     url: gridStatic.maintenance,
     path: maintenancePage,
   },
-  {
-    id: 7,
-    name: '急修列表',
-    url: gridStatic.repair,
-    path: forewarningPage,
-  },
+  // {
+  //   id: 7,
+  //   name: '急修列表',
+  //   url: gridStatic.repair,
+  //   path: forewarningPage,
+  // },
   {
     id: 8,
     name: '地图',
@@ -397,16 +388,6 @@ watch(maintenanceList, (newList) => {
   todoList.value = newList
 })
 
-// 组件挂载时获取今日保养任务
-// onMounted(() => {
-//   const today = new Date()
-//   const year = today.getFullYear()
-//   const month = String(today.getMonth() + 1).padStart(2, '0')
-//   const day = String(today.getDate()).padStart(2, '0')
-//   const dateString = `${year}-${month}-${day}`
-//   getMaintenanceList(dateString)
-// })
-// 页面显示时重新获取数据
 onShow(() => {
   const today = new Date()
   const year = today.getFullYear()

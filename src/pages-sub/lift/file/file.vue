@@ -125,7 +125,6 @@
           customClass="custom-maintenance"
         >
           <wd-table-col align="center" width="50%" prop="maintTime" label="维保时间"></wd-table-col>
-
           <!-- 维保状态列 -->
           <wd-table-col
             align="center"
@@ -149,14 +148,14 @@
         <wd-table v-if="showBtnContent === 'breakdown'" border :data="errorList" height="400">
           <wd-table-col
             align="center"
-            width="25%"
+            width="34%"
             prop="faultStartTime"
             label="开始时间"
           ></wd-table-col>
 
-          <wd-table-col align="center" width="25%" prop="faultSyn" label="故障描述"></wd-table-col>
-          <wd-table-col align="center" width="25%" prop="faultCode" label="故障码"></wd-table-col>
-          <wd-table-col align="center" width="25%" prop="repairType" label="状态"></wd-table-col>
+          <wd-table-col align="center" width="33%" prop="faultSyn" label="故障描述"></wd-table-col>
+          <!-- <wd-table-col align="center" width="25%" prop="faultCode" label="故障码"></wd-table-col> -->
+          <wd-table-col align="center" width="33%" prop="repairType" label="状态"></wd-table-col>
         </wd-table>
       </view>
     </view>
@@ -344,6 +343,8 @@ const showBtnContent = ref<maintenanceBtnType>(fileListData[0].type)
 // const btnList = ref<btnType[]>(btnListData)
 // 定义档案资料的按钮列表
 const fileList = ref<btnType[]>(fileListData)
+console.log('按钮列表', fileList)
+
 const warningList = ref([])
 
 // 对比数据差异，保证电梯点击按钮的时候不更新
@@ -455,6 +456,11 @@ const handleClickBtn = (item: any) => {
           duration: 2000,
         })
       })
+  }
+  if (item.type === 'effect') {
+    uni.navigateTo({
+      url: '/pages-sub/lift/file/effect',
+    })
   }
 }
 

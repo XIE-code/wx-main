@@ -23,3 +23,5 @@ export const TodayMaintenanceApi = '/maint/fault_today' // 今日维保清单
 
 export const liftWarningDetailApi = '/earlyWarning/infoList' // 电梯预警记录详情列表
 export const liftWarningAccelerationApi = '/earlyWarning/accelInfo' // 电梯预警记录加速度数据
+
+export const annualAuditListApi = '/schedule/schedule_order' // 年审工单列表

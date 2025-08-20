@@ -110,10 +110,6 @@ const checkLoginStatus = () => {
 onLoad(() => {
   checkLoginStatus()
 })
-// 页面显示时也检查
-onShow(() => {
-  checkLoginStatus()
-})
 </script>
 
 <style lang="scss" scoped>

@@ -82,15 +82,32 @@ import type {
 import { px2rpx } from '@/utils/tools'
 /* constant */
 import { COLOR_SECONDARY, SERVER_BASEURL } from '@/common/constant'
+import { onBackPress } from '@dcloudio/uni-app'
 
+// 监听返回事件
+onBackPress(() => {
+  const pages = getCurrentPages()
+  const currentRoute = pages[pages.length - 1].route
+  const prevRoute = pages[pages.length - 2]?.route
+
+  // 若当前页面和上一个页面相同，合并导航栈
+  if (currentRoute === prevRoute) {
+    uni.navigateBack({
+      delta: 2, // 直接返回上上个页面
+    })
+    return true // 阻止默认返回行为
+  }
+  // 执行默认返回行为
+  return false
+})
 // const vConsole = new VConsole()
 // console.log('vConsole :>> ', vConsole)
 
 // 导航栏
+
 function handleClickBack() {
   uni.navigateBack()
 }
-
 /* content */
 let parentInfo = {
   id: 0,
@@ -137,6 +154,7 @@ const handleClickFile = async (item: IKnowledgeDocumentListResponse) => {
   const fileUrl = item.filePath.startsWith('https')
     ? item.filePath
     : `${SERVER_BASEURL}${item.filePath}`
+  console.log('实际下载文件的 URL:', fileUrl)
 
   try {
     uni.showLoading({ title: '加载中...', mask: true })

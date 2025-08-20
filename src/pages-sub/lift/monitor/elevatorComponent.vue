@@ -19,7 +19,8 @@
 <script setup>
 import { ref, watch } from 'vue'
 
-// 定义 props 接收后端数据
+// 定义 props 接收父组件数据
+
 const props = defineProps({
   elevatorData: {
     type: Object,
