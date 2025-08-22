@@ -66,6 +66,84 @@
               </wd-table-col>
             </wd-table>
           </view>
+
+          <view style="margin-top: 40rpx" v-if="aiProposalCheckList && aiProposalCheckList.length">
+            <view
+              class="ai-section-title"
+              style="
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                margin-bottom: 10px;
+              "
+            >
+              <text>AI 建议检查项</text>
+              <!-- 切换按钮 -->
+              <button
+                size="mini"
+                @click="showTable = !showTable"
+                style="
+                  padding: 8rpx 20rpx;
+                  font-size: 24rpx;
+                  color: #fff;
+                  background: #4a90e2;
+                  border-radius: 8rpx;
+                "
+              >
+                {{ showTable ? '卡片视图' : '表格视图' }}
+              </button>
+            </view>
+
+            <!-- 表格展示 -->
+            <wd-table border :data="aiProposalCheckList" height="500" v-if="showTable">
+              <wd-table-col align="center" width="20%" prop="name" label="检查项" />
+              <wd-table-col align="center" width="40%" prop="desc" label="检查描述" />
+              <wd-table-col align="center" width="40%" prop="timesStatList" label="异常统计">
+                <template #value="{ row }">
+                  <view v-if="row.timesStatList?.length">
+                    <view
+                      v-for="(item, index) in row.timesStatList"
+                      :key="index"
+                      style="margin-bottom: 8rpx"
+                    >
+                      {{ item.viewName }}：{{ item.times }} 次
+                    </view>
+                  </view>
+                  <view v-else>-</view>
+                </template>
+              </wd-table-col>
+            </wd-table>
+
+            <!-- 卡片展示 -->
+            <view v-else>
+              <view
+                v-for="(item, index) in aiProposalCheckList"
+                :key="index"
+                style="
+                  padding: 20rpx;
+                  margin-bottom: 20rpx;
+                  background: #f9f9f9;
+                  border-radius: 12rpx;
+                  box-shadow: 0 2rpx 8rpx rgba(0, 0, 0, 0.05);
+                "
+              >
+                <view style="margin-bottom: 10rpx; font-weight: bold">{{ item.name }}</view>
+                <view style="margin-bottom: 10rpx; color: #666">描述：{{ item.desc }}</view>
+                <view>
+                  <view v-if="item.timesStatList?.length">
+                    <view
+                      v-for="(stat, i) in item.timesStatList"
+                      :key="i"
+                      style="margin-bottom: 6rpx; font-size: 24rpx; color: #333"
+                    >
+                      相关预警：{{ stat.viewName }}：{{ stat.times }} 次
+                    </view>
+                  </view>
+                  <view v-else style="color: #999">暂无异常</view>
+                </view>
+              </view>
+            </view>
+          </view>
         </view>
 
         <view v-if="maintenance.isMaintain === 2" class="clock-in">
@@ -276,8 +354,8 @@ import {
   postMaintenanceSignature,
   postMaintenanceSignIn,
 } from '@/service/maintenance/maintenance'
-import { IElevatorInfo, IMaintenanceBasis } from '@/service/maintenance/type'
-import { getTodayMaintenance } from '@/service/maintenance/maintenance' //电梯故障记录统计
+import { IElevatorInfo, IMaintenanceBasis, IAiProposalCheckItem } from '@/service/maintenance/type'
+import { getTodayMaintenance } from '@/service/maintenance/maintenance' // 电梯故障记录统计
 /* utils */
 import { isNullOrUndefined, px2rpx, uniShowToast } from '@/utils/tools'
 /* constant */
@@ -330,6 +408,7 @@ const confirmPropertySignature = async () => {
 }
 
 const popupVisible = ref(false)
+const showTable = ref(true)
 
 const signatureImg = ref<string>('') // 签名图片回显路径
 
@@ -363,6 +442,7 @@ function handleClickBack() {
 
 // 定位距离
 const signInDistance = ref(999)
+const aiProposalCheckList = ref<IAiProposalCheckItem[]>([])
 
 const liftInfo = ref<Partial<IElevatorInfo>>({
   longitude: 0,
@@ -579,8 +659,8 @@ const getMaintenanceDetail = (id: number) => {
     .then((result) => {
       liftInfo.value = result.ele
       maintenance.value = result.basis
+      aiProposalCheckList.value = result.aiProposalCheckList || []
       getSetting()
-      console.log('1231', liftInfo)
     })
     .catch((err) => {
       console.log('postMaintenanceDetail err:>> ', err)

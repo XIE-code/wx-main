@@ -80,11 +80,29 @@ export interface IMaintenanceLogTime {
   type: string // 状态类型
 }
 
+/* AI 建议检查项异常次数 */
+export interface IAiProposalTimesStat {
+  viewName: string // 故障名称（展示用）
+  times: number // 出现次数
+}
+
+/* AI 建议检查项 */
+export interface IAiProposalCheckItem {
+  id: number // 检查项ID
+  preName: string // 编号（如 A01、B02）
+  name: string // 检查项名称
+  desc: string // 检查描述
+  tag?: string // 标签（如 电气/机械）
+  type?: string // 类型（扩展用）
+  timesStatList?: IAiProposalTimesStat[] // 异常统计
+}
+
 /* 维修详情返回类型 */
 export interface IMaintenanceDetailResponse {
   ele: IElevatorInfo // 电梯信息
   basis: IMaintenanceBasis // 维保基础信息
   logTime: IMaintenanceLogTime[] // 维保日志时间
+  aiProposalCheckList?: IAiProposalCheckItem[]
 }
 
 /* 维保签到请求参数 */
