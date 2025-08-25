@@ -174,3 +174,43 @@ export interface IEarlyWarningAccelInfoResponse {
   code: string // 返回信息
   data: IEarlyWarningAccelInfoItem[] // 业务数据
 }
+
+/* 电梯效果 */
+export interface IEarlyWarningEffectInfoResponse {
+  id: number // id
+}
+
+// 定义返回的单个数据项（每个电梯的预警数据）
+export interface IVerticalDataChartItem {
+  liftId: number // 电梯ID
+  planId: number // 计划ID
+  type: number // 数据类型（如：1 为垂直数据，2 为开关门数据）
+  date: string // 日期
+  normalCount: number // 正常次数
+  errCount: number // 错误次数
+  errRatio: number // 错误比例
+}
+export interface IDataChartItem {
+  liftId: number // 电梯ID
+  planId: number // 计划ID
+  type: number // 数据类型（如：1 为垂直数据，2 为开关门数据）
+  date: string // 日期
+  normalCount: number // 正常次数
+  errCount: number // 错误次数
+  errRatio: number // 错误比例
+}
+
+// 定义返回的数据结构
+export interface IEffectInfoResponse {
+  success: boolean
+  msg: string | null
+  code: number
+  data: {
+    planId: number // 计划ID
+    star: number // 星级评分
+    evaluationStatus: number // 评估状态
+    maintenanceDate: string // 维保日期
+    verticalDataChart: IDataChartItem[] // 垂直数据图表数据
+    ocDoorDataChart: IDataChartItem[] // 开关门数据图表数据
+  }
+}

@@ -8,6 +8,7 @@ import {
   liftGetFloorApi,
   liftWarningDetailApi,
   liftWarningAccelerationApi,
+  liftWarningEffectApi,
 } from '@/common/api'
 import { http } from '@/utils/http'
 import {
@@ -29,6 +30,7 @@ import {
   IEarlyWarningInfoListResponse,
   IEarlyWarningAccelInfoParams,
   IEarlyWarningAccelInfoResponse,
+  IEffectInfoResponse,
 } from './type'
 
 /* 故障代码 */
@@ -74,4 +76,9 @@ export const postLiftWarningDetail = (params: IEarlyWarningInfoListParams) => {
 /* 电梯预警记录加速度数据 */
 export const postLiftWarningAcceleration = (params: IEarlyWarningAccelInfoParams) => {
   return http.post<IEarlyWarningAccelInfoResponse>(liftWarningAccelerationApi, params)
+}
+
+/* 电梯维保效果 */
+export const postGetEffectInfo = (params: { id: number }) => {
+  return http.post<IEffectInfoResponse>(liftWarningEffectApi, params)
 }

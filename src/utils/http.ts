@@ -14,7 +14,6 @@ export const http = <T>(options: CustomRequestOptions) => {
       // 响应成功
       success(res) {
         const successResult = res.data as IResData<T>
-
         // 其他错误 -> 根据后端错误信息轻提示
         if (successResult.code !== '1') {
           // 登录接口返回的错误格式不是{msg,code,data}，暂不处理

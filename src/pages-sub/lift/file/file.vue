@@ -457,9 +457,10 @@ const handleClickBtn = (item: any) => {
         })
       })
   }
+  // 跳转到维保效果页面传递电梯id
   if (item.type === 'effect') {
     uni.navigateTo({
-      url: '/pages-sub/lift/file/effect',
+      url: `/pages-sub/lift/file/effect?id=${encodeURIComponent(liftInfo.value.elevatorId)}`,
     })
   }
 }
@@ -638,7 +639,6 @@ $rpx-60: px2rpx(60);
   margin-top: $rpx-10;
   overflow: scroll;
   background: #f8f9fa;
-  border-radius: $rpx-30;
   .scroll-box {
     @extend %flex-column;
     position: relative;

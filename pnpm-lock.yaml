@@ -92,6 +92,9 @@ importers:
       vue:
         specifier: 3.4.21
         version: 3.4.21(typescript@5.3.3)
+      vue-router:
+        specifier: ^4.5.0
+        version: 4.5.0(vue@3.4.21(typescript@5.3.3))
       wot-design-uni:
         specifier: ^1.8.0
         version: 1.8.0(vue@3.4.21(typescript@5.3.3))

@@ -25,3 +25,4 @@ export const liftWarningDetailApi = '/earlyWarning/infoList' // 电梯预警记�
 export const liftWarningAccelerationApi = '/earlyWarning/accelInfo' // 电梯预警记录加速度数据
 
 export const annualAuditListApi = '/schedule/schedule_order' // 年审工单列表
+export const liftWarningEffectApi = '/maint/getQSReport' // 电梯预警记录效果数据
