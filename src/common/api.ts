@@ -26,3 +26,4 @@ export const liftWarningAccelerationApi = '/earlyWarning/accelInfo' // 电梯预
 
 export const annualAuditListApi = '/schedule/schedule_order' // 年审工单列表
 export const liftWarningEffectApi = '/maint/getQSReport' // 电梯预警记录效果数据
+export const liftWarningFeedbackApi = '/earlyWarning/feedback' // 电梯预警记录反馈

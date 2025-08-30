@@ -25,6 +25,7 @@ interface NavigateToOptions {
        "/pages-sub/lift/file/file" |
        "/pages-sub/lift/list/list" |
        "/pages-sub/lift/monitor/elevatorComponent" |
+       "/pages-sub/lift/monitor/feedback" |
        "/pages-sub/lift/monitor/monitor copy" |
        "/pages-sub/lift/monitor/monitor" |
        "/pages-sub/lift/monitor/warning-detail";

@@ -25,64 +25,75 @@
     <!-- 页面内容区域 -->
     <view class="content">
       <view class="scroll-box">
-        <view class="card-header">
-          <view class="header-left">
-            <span class="header-title">月度维保</span>
-            <wd-rate v-model="rate" active-color="#07c160" :size="px2rpx(14)" readonly></wd-rate>
+        <view v-if="onShowEffect">
+          <view class="card-header">
+            <view class="header-left">
+              <span class="header-title">月度维保</span>
+              <wd-rate v-model="rate" active-color="#07c160" :size="px2rpx(14)" readonly></wd-rate>
+            </view>
+            <span class="header-right">维保日：{{ maintenanceDateStr1 }}</span>
           </view>
-          <span class="header-right">维保日：{{ maintenanceDateStr1 }}</span>
+
+          <!-- 堆叠柱状图1 -->
+          <view class="card-center">
+            <view class="card-center-header">
+              <view style="width: 6px; height: 25px; background: #07c160"></view>
+              <view style="width: 60%; font-weight: bold; margin-left: 6px">
+                垂直运行次数及异常比例
+              </view>
+              <view
+                style="display: flex; align-items: center; justify-content: flex-end; width: 40%"
+              >
+                <!-- 异常 -->
+                <view class="status-item status-item-abnormal">
+                  <view class="status-icon status-icon-abnormal"></view>
+                  <text>异常</text>
+                </view>
+
+                <!-- 正常 -->
+                <view class="status-item">
+                  <view class="status-icon status-icon-normal"></view>
+                  <text>正常</text>
+                </view>
+              </view>
+            </view>
+            <view class="card-center-box">
+              <qiun-data-charts type="column" :opts="opts2" :chartData="chartData2" />
+            </view>
+          </view>
+          <!-- 堆叠柱状图2 -->
+          <view class="card-center">
+            <view class="card-center-header">
+              <view style="width: 6px; height: 25px; background: #07c160"></view>
+              <view style="width: 60%; font-weight: bold; margin-left: 6px">
+                开关门次数及异常比例
+              </view>
+
+              <view
+                style="display: flex; align-items: center; justify-content: flex-end; width: 40%"
+              >
+                <!-- 异常 -->
+                <view class="status-item status-item-abnormal">
+                  <view class="status-icon status-icon-abnormal"></view>
+                  <text>异常</text>
+                </view>
+
+                <!-- 正常 -->
+                <view class="status-item">
+                  <view class="status-icon status-icon-normal"></view>
+                  <text>正常</text>
+                </view>
+              </view>
+            </view>
+            <view class="card-center-box">
+              <qiun-data-charts type="column" :opts="opts1" :chartData="chartData1" />
+            </view>
+          </view>
         </view>
-
-        <!-- 堆叠柱状图1 -->
-        <view class="card-center">
-          <view class="card-center-header">
-            <view style="width: 6px; height: 25px; background: #07c160"></view>
-            <view style="width: 60%; font-weight: bold; margin-left: 6px">
-              垂直运行次数及异常比例
-            </view>
-            <view style="display: flex; align-items: center; justify-content: flex-end; width: 40%">
-              <!-- 异常 -->
-              <view class="status-item status-item-abnormal">
-                <view class="status-icon status-icon-abnormal"></view>
-                <text>异常</text>
-              </view>
-
-              <!-- 正常 -->
-              <view class="status-item">
-                <view class="status-icon status-icon-normal"></view>
-                <text>正常</text>
-              </view>
-            </view>
-          </view>
-          <view class="card-center-box">
-            <qiun-data-charts type="column" :opts="opts2" :chartData="chartData2" />
-          </view>
-        </view>
-        <!-- 堆叠柱状图2 -->
-        <view class="card-center">
-          <view class="card-center-header">
-            <view style="width: 6px; height: 25px; background: #07c160"></view>
-            <view style="width: 60%; font-weight: bold; margin-left: 6px">
-              开关门次数及异常比例
-            </view>
-
-            <view style="display: flex; align-items: center; justify-content: flex-end; width: 40%">
-              <!-- 异常 -->
-              <view class="status-item status-item-abnormal">
-                <view class="status-icon status-icon-abnormal"></view>
-                <text>异常</text>
-              </view>
-
-              <!-- 正常 -->
-              <view class="status-item">
-                <view class="status-icon status-icon-normal"></view>
-                <text>正常</text>
-              </view>
-            </view>
-          </view>
-          <view class="card-center-box">
-            <qiun-data-charts type="column" :opts="opts1" :chartData="chartData1" />
-          </view>
+        <view v-else class="empty-box">
+          <image src="/static/other/effect.png" class="empty-icon" />
+          <view class="empty-title">效果评估中</view>
+          <view class="empty-desc">维保完成后需要72小时进行效果评估</view>
         </view>
       </view>
     </view>
@@ -195,21 +206,19 @@ function formatChartData1(data: any) {
 
   // 新增：获取维保索引
   const mDate = new Date(data.maintenanceDate)
-  console.log('维保日期对象', mDate)
+
   maintenanceDateStr1.value = `${(mDate.getMonth() + 1).toString().padStart(2, '0')}/${mDate
     .getDate()
     .toString()
     .padStart(2, '0')}`
-  console.log('维保日期字符串', maintenanceDateStr1)
+
   const maintenanceIndex = categories.findIndex((date) => date === maintenanceDateStr1)
-  console.log('维保索引', maintenanceIndex)
 
   const normalData = data.ocDoorDataChart.map((item: any) => item.normalCount) //正常的数据
   const errData = data.ocDoorDataChart.map((item: any) => item.errCount) //异常的数据
   const errRatioData = data.ocDoorDataChart.map((item: any) =>
     item.errRatio != null ? Math.round(item.errRatio * 100) : 0,
   )
-  console.log('errRatioData', errRatioData)
 
   // 5. 构造维保日覆盖柱子数据
   const maxValue = Math.max(...normalData.map((n, i) => n + errData[i]))
@@ -282,31 +291,24 @@ function formatChartData2(data: any) {
   }
   opts2.value.xAxis.data = categories
 }
+
+const onShowEffect = ref(true) //根据是否有数据显示维保效果
 // 获取维保效果的数据
 async function fetchEffectData() {
   try {
     const res = await postGetEffectInfo({ id: id.value })
     console.log('接口调用成功，返回数据：', res)
     if (Array.isArray(res) && res.length === 0) {
-      console.log('暂无数据')
-
-      return uni.showToast({
-        title: '暂无数据',
-        icon: 'none',
-      })
+      onShowEffect.value = false
+    } else {
+      onShowEffect.value = true
     }
     getEffectList.value = res
     rate.value = res.star // 假设返回的数据中有 star 字段
     console.log('获取维保效果数据成功：', getEffectList.value)
     formatChartData1(res)
     formatChartData2(res.verticalDataChart)
-  } catch (error) {
-    console.error('接口调用失败：', error)
-    return uni.showToast({
-      title: '暂无数据',
-      icon: 'none',
-    })
-  }
+  } catch (error) {}
 }
 
 // 返回上一页
@@ -322,6 +324,8 @@ $rpx-24: px2rpx(24);
 $rpx-16: px2rpx(16);
 $rpx-12: px2rpx(12);
 $rpx-14: px2rpx(14);
+$rpx-26: px2rpx(26);
+$rpx-32: px2rpx(32);
 
 %font-size-12 {
   @extend %font-size-xs;
@@ -437,5 +441,33 @@ $rpx-14: px2rpx(14);
 .status-icon-normal {
   background: #07c160;
   border-radius: 8rpx;
+}
+
+.empty-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40rpx 0;
+  text-align: center;
+
+  .empty-icon {
+    width: 120rpx;
+    height: 120rpx;
+    margin-bottom: 20rpx;
+  }
+
+  .empty-title {
+    font-size: 43rpx;
+    color: #333;
+    font-weight: bold;
+    margin-bottom: 10rpx;
+  }
+
+  .empty-desc {
+    font-size: 30rpx;
+    color: #999;
+    line-height: 55rpx;
+  }
 }
 </style>

@@ -216,6 +216,10 @@
           "type": "page"
         },
         {
+          "path": "lift/monitor/feedback",
+          "type": "page"
+        },
+        {
           "path": "lift/monitor/monitor copy",
           "type": "page",
           "layout": "default",

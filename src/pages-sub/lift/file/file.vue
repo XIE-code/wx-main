@@ -157,6 +157,18 @@
           <!-- <wd-table-col align="center" width="25%" prop="faultCode" label="故障码"></wd-table-col> -->
           <wd-table-col align="center" width="33%" prop="repairType" label="状态"></wd-table-col>
         </wd-table>
+
+        <view v-if="showBtnContent === 'effect'" class="card">
+          <!-- 头部标题 -->
+          <view class="card-header">
+            <wd-icon name="view"></wd-icon>
+            {{ liftInfo.name }}
+          </view>
+          <!-- 按钮区域 -->
+          <view class="card-footer">
+            <wd-button type="success" size="large" @click="linkEffect">查看维保效果</wd-button>
+          </view>
+        </view>
       </view>
     </view>
   </wrapper>
@@ -459,10 +471,15 @@ const handleClickBtn = (item: any) => {
   }
   // 跳转到维保效果页面传递电梯id
   if (item.type === 'effect') {
-    uni.navigateTo({
-      url: `/pages-sub/lift/file/effect?id=${encodeURIComponent(liftInfo.value.elevatorId)}`,
-    })
+    // uni.navigateTo({
+    //   url: `/pages-sub/lift/file/effect?id=${encodeURIComponent(liftInfo.value.elevatorId)}`,
+    // })
   }
+}
+const linkEffect = () => {
+  uni.navigateTo({
+    url: `/pages-sub/lift/file/effect?id=${encodeURIComponent(liftInfo.value.elevatorId)}`,
+  })
 }
 
 let client: any = null
@@ -837,5 +854,28 @@ $rpx-60: px2rpx(60);
       }
     }
   }
+}
+
+.card {
+  width: 100%;
+  height: 280rpx;
+  background: linear-gradient(220.55deg, #8fff85 0%, #39a0ff 100%);
+  border-radius: 60rpx; /* 四个角圆角 */
+  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.1); /* 阴影 */
+  padding: 24rpx;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between; /* 让内容和按钮分开上下 */
+}
+
+.card-header {
+  font-weight: bold; /* 加重显示 */
+  font-size: 32rpx;
+  color: #333;
+}
+
+.card-footer {
+  display: flex;
+  justify-content: flex-end; /* 按钮靠右 */
 }
 </style>

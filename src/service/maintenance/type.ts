@@ -180,3 +180,17 @@ export interface IMaintenanceFaultResponse {
   code: string // 返回信息
   data: IMaintenanceFaultData // 业务数据
 }
+
+/** 请求参数接口 */
+export interface ILiftWarningFeedbackParams {
+  trouble_id: number
+  status: number //反馈状态:0未反馈，1正常，2修复后正常，
+  remark?: string //反馈备注，反馈状态为异常时必填
+}
+
+/** 响应数据接口（通用结构） */
+export interface ILiftWarningFeedbackResponse<T = any> {
+  code: number
+  message: string
+  data: T
+}
