@@ -2,7 +2,7 @@
 import { svgStatic } from '@/common/static'
 
 /* page */
-import { liftListPage, changePasswordPage } from '@/common/pages'
+import { liftListPage, changePasswordPage, repairListPage } from '@/common/pages'
 
 export interface IRouterItem {
   icon: string // 图标
@@ -24,6 +24,13 @@ export const routerListInfo = [
     label: '关于我们',
     value: '230101114',
     path: '',
+  },
+  {
+    // icon: svgStatic.repair,
+    icon: '../../static/grid/repair.svg',
+    label: '电梯维修单',
+    value: '',
+    path: repairListPage,
   },
   {
     icon: svgStatic.archive,

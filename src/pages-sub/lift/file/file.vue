@@ -97,6 +97,8 @@
           </wd-button>
         </view>
 
+        <!-- 电梯维修单申请 -->
+        <wd-button type="success" @click="goReport()">维修单申请</wd-button>
         <!-- 当showBtnContent为其他显示不同的按钮 -->
         <wd-cell-group v-if="showBtnContent === 'info'" border>
           <wd-cell
@@ -621,6 +623,13 @@ onHide(() => {
 const changeDirection = ref('')
 const handleDirectionChanged = (direction: 'up' | 'down' | '') => {
   changeDirection.value = direction
+}
+
+// 跳转到电梯维保单申请
+const goReport = () => {
+  uni.navigateTo({
+    url: `/pages-sub/lift/file/report?id=${encodeURIComponent(liftInfo.value.elevatorId)}`,
+  })
 }
 </script>
 

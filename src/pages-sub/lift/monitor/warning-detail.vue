@@ -38,14 +38,27 @@
           </view>
 
           <!-- 音频播放 -->
-          <audio
-            :src="item.audioUrl"
-            controls
-            name="预警音频"
-            author="小马养梯"
-            class="audio-player"
-            v-if="item.isChartVisible"
-          ></audio>
+		  <!-- 只在小程序端渲染 audio 组件 -->
+		  <!-- #ifdef MP-WEIXIN -->
+		  <audio
+		    :src="item.audioUrl"
+		    controls
+		    name="预警音频"
+		    author="小马养梯"
+		    class="audio-player"
+		    v-if="item.isChartVisible"
+		  ></audio>
+		  <!-- #endif -->
+		  
+		  <!-- #ifdef H5 -->
+		  <Audio
+		    :src="item.audioUrl"
+		    controls
+			metadata
+		    class="audio-player"
+		  ></Audio>
+		  <!-- #endif -->
+		  
 
           <!-- 折线图 -->
           <view v-show="item.isChartVisible" class="charts-box">
@@ -91,6 +104,9 @@ import { http } from '@/utils/http'
 import { onLoad } from '@dcloudio/uni-app'
 import { ref } from 'vue'
 import { postLiftWarningAcceleration } from '@/pages-sub/service/lift/lift'
+
+
+
 
 const IndexPage = Date.now()
 console.log('IndexPage', IndexPage)

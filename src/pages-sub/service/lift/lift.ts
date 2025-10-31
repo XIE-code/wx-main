@@ -9,6 +9,11 @@ import {
   liftWarningDetailApi,
   liftWarningAccelerationApi,
   liftWarningEffectApi,
+  liftReportApi,
+  liftReportListApi,
+  liftReportDetailApi,
+  liftReportUpdateApi,
+  liftReportGetLogsApi,
 } from '@/common/api'
 import { http } from '@/utils/http'
 import {
@@ -31,6 +36,17 @@ import {
   IEarlyWarningAccelInfoParams,
   IEarlyWarningAccelInfoResponse,
   IEffectInfoResponse,
+  ReportParams,
+  ILiftReportResponse,
+  ILiftReportListParams,
+  ILiftReportListItem,
+  ILiftReportListResponse,
+  ILiftReportDetailRequest,
+  ILiftReportDetailResponse,
+  ILiftReportUpdateRequest,
+  ILiftReportUpdateResponse,
+  ILiftReportGetLogsRequest,
+  ILiftReportGetLogsResponse,
 } from './type'
 
 /* 故障代码 */
@@ -81,4 +97,29 @@ export const postLiftWarningAcceleration = (params: IEarlyWarningAccelInfoParams
 /* 电梯维保效果 */
 export const postGetEffectInfo = (params: { id: number }) => {
   return http.post<IEffectInfoResponse>(liftWarningEffectApi, params)
+}
+
+/* 电梯维修单申请 */
+export const postLiftReport = (params: ReportParams) => {
+  return http.post<ILiftReportResponse>(liftReportApi, params)
+}
+
+/* 获取电梯维修单列表 */
+export const getLiftReportList = (params: ILiftReportListParams) => {
+  return http.post<ILiftReportListResponse>(liftReportListApi, params)
+}
+
+/* 获取电梯维修单详情 */
+export const getLiftReportDetail = (params: ILiftReportDetailRequest) => {
+  return http.post<ILiftReportDetailResponse>(liftReportDetailApi, params)
+}
+
+/*提交审核（更新）接口 */
+export const postLiftReportUpdate = (params: ILiftReportUpdateRequest) => {
+  return http.post<ILiftReportUpdateResponse>(liftReportUpdateApi, params)
+}
+
+/*电梯维修单审核记录 */
+export const getLiftReportGetLogs = (params: ILiftReportGetLogsRequest) => {
+  return http.post<ILiftReportGetLogsResponse>(liftReportGetLogsApi, params)
 }

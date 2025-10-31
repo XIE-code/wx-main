@@ -282,7 +282,6 @@ $color-bg-gold-50: rgba(255, 176, 23, 0.5);
       }
 
       .wd-cell__arrow-right {
-        color: $color-gray-90;
       }
     }
   }

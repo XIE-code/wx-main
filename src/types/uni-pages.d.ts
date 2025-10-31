@@ -11,6 +11,8 @@ interface NavigateToOptions {
        "/pages/personal/personal" |
        "/pages-sub/change-password/change-password" |
        "/pages-sub/maps/maps" |
+       "/pages-sub/repair/details" |
+       "/pages-sub/repair/list" |
        "/pages-sub/shop/shop" |
        "/pages-sub/sign-in/fault-information" |
        "/pages-sub/sign-in/sign-in" |
@@ -23,6 +25,7 @@ interface NavigateToOptions {
        "/pages-sub/lift/enter/enter" |
        "/pages-sub/lift/file/effect" |
        "/pages-sub/lift/file/file" |
+       "/pages-sub/lift/file/report" |
        "/pages-sub/lift/list/list" |
        "/pages-sub/lift/monitor/elevatorComponent" |
        "/pages-sub/lift/monitor/feedback" |

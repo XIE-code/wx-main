@@ -156,6 +156,21 @@ const handleClickFile = async (item: IKnowledgeDocumentListResponse) => {
     : `${SERVER_BASEURL}${item.filePath}`
   console.log('实际下载文件的 URL:', fileUrl)
 
+  const platform = process.env.UNI_PLATFORM
+  const lowerUrl = fileUrl.toLowerCase()
+  const canPreview = platform === 'h5' && lowerUrl.match(/\.(pdf|doc|docx|xls|xlsx|ppt|pptx)$/)
+
+  if (platform === 'h5') {
+    if (canPreview) {
+      window.open(fileUrl, '_blank')
+    } else {
+      const a = document.createElement('a')
+      a.href = fileUrl
+      a.download = item.title || '文件'
+      a.click()
+    }
+  }
+
   try {
     uni.showLoading({ title: '加载中...', mask: true })
 

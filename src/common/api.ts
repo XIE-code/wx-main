@@ -27,3 +27,9 @@ export const liftWarningAccelerationApi = '/earlyWarning/accelInfo' // 电梯预
 export const annualAuditListApi = '/schedule/schedule_order' // 年审工单列表
 export const liftWarningEffectApi = '/maint/getQSReport' // 电梯预警记录效果数据
 export const liftWarningFeedbackApi = '/earlyWarning/feedback' // 电梯预警记录反馈
+
+export const liftReportApi = '/repair/create' // 电梯维修单申请
+export const liftReportListApi = '/repair/getList' // 电梯维修单列表获取
+export const liftReportDetailApi = '/repair/getInfo' // 电梯维修单详情获取
+export const liftReportUpdateApi = '/repair/updateStatus' // 电梯维修单提交审核（更新）
+export const liftReportGetLogsApi = '/repair/getLogs' // 电梯维修单审核记录

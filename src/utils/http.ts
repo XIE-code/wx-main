@@ -20,7 +20,8 @@ export const http = <T>(options: CustomRequestOptions) => {
           reject(successResult)
         } else {
           /* 格式化data的Key命名 */
-          resolve(convertSnakeToCamel(successResult.data))
+          resolve(convertSnakeToCamel(successResult.data)) // 格式化data的Key命名，例如status_text -> statusText
+          // resolve(successResult.data)
         }
       },
       // 响应失败
@@ -37,7 +38,7 @@ export const http = <T>(options: CustomRequestOptions) => {
 
 /**
  * GET 请求
- * @param url 后台地址
+ * @param url 后台地址`
  * @param query 请求query参数
  * @returns
  */

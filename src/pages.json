@@ -109,6 +109,22 @@
           }
         },
         {
+          "path": "repair/details",
+          "type": "page",
+          "layout": "default",
+          "style": {
+            "navigationBarTitleText": "电梯维修详情"
+          }
+        },
+        {
+          "path": "repair/list",
+          "type": "page",
+          "layout": "default",
+          "style": {
+            "navigationBarTitleText": "电梯维修单"
+          }
+        },
+        {
           "path": "shop/shop",
           "type": "page",
           "layout": "default",
@@ -201,6 +217,14 @@
           "layout": "default",
           "style": {
             "navigationBarTitleText": "电梯档案"
+          }
+        },
+        {
+          "path": "lift/file/report",
+          "type": "page",
+          "layout": "default",
+          "style": {
+            "navigationBarTitleText": "电梯维保申请"
           }
         },
         {

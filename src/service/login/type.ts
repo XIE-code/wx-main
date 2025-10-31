@@ -22,4 +22,5 @@ export interface ILoginResponse {
   role: number // 角色
   companyType: number // 公司类型
   companyName: string // 公司名称
+  level: any
 }

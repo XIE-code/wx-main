@@ -214,3 +214,135 @@ export interface IEffectInfoResponse {
     ocDoorDataChart: IDataChartItem[] // 开关门数据图表数据
   }
 }
+
+/* 电梯维修单申请请求参数 */
+export interface ReportParams {
+  elevator_id: number // 电梯id
+  reason: string // 申请原因
+  part_name?: string // 零件名称
+  part_img?: any // 现场附图
+}
+
+/* 电梯维修单申请返回类型 */
+/* 电梯维修单申请返回类型 */
+export interface ILiftReportResponse {
+  /** 接口是否成功（根据 code 判断，也可以直接返回 true/false） */
+  message: string // "SUCCESS"
+  content: string // "维修单提交成功"
+  msg: string // 同 content
+  code: string // "1"  (如果后端返回字符串，就保持 string)
+
+  data: {
+    /** 电梯 id */
+    elevator_id: string
+    /** 提交用户 id */
+    user_id: number
+    /** 配件名称 */
+    part_name: string
+    /** 配件图片 URL（可能为空字符串） */
+    part_img: string | File
+    /** 申请原因 */
+    reason: string
+    /** 状态码 */
+    status: number
+    /** 创建时间 */
+    create_time: string
+    /** 更新时间 */
+    update_time: string
+    /** 维修单 id */
+    id: number
+  }
+}
+
+/* 电梯维修单列表请求参数 */
+export interface ILiftReportListParams {
+  page: number // 页数
+  limit: string // 数量
+}
+
+/* 电梯维修单列表单条数据 */
+export interface ILiftReportListItem {
+  id: number // 维修单ID
+  elevator_id: number // 电梯ID
+  user_id: number // 申请人ID
+  part_name: string // 配件名称
+  part_img: string // 现场附图
+  reason: string // 维修单申请原因
+  status: number // 当前状态：0待组长审核 1组长通过 2驳回 3文员处理完成
+  elevator_name: string // 电梯名称
+}
+
+/* 电梯维修单列表返回数据 */
+export interface ILiftReportListResponse {
+  code: number // 业务代码
+  message: string // 业务信息
+  data: {
+    total: number // 总数
+    page: number // 当前页数
+    limit: number // 查询数量
+    list: ILiftReportListItem[] // 维修单列表
+  }
+}
+
+// 请求体
+export interface ILiftReportDetailRequest {
+  order_id: number
+}
+
+// 响应体
+export interface ILiftReportDetailResponse {
+  code: number
+  message: string
+  data: {
+    total: number
+    page: number
+    limit: number
+    id: number
+    elevator_id: number
+    user_id: number
+    part_name: string
+    part_img: string
+    reason: string
+    status: number
+    elevator_name: string
+    realname: string
+  } | null
+}
+
+// ---------- 提交审核（更新）接口的类型 ----------
+
+export interface ILiftReportUpdateRequest {
+  order_id: number
+  status: number // 0 = 驳回，1 = 通过
+  reject_reason?: string // 驳回原因；当 status = 0 时必填
+}
+
+export interface ILiftReportUpdateResponse {
+  code: number
+  message: string
+  data: any // 可根据后台返回结构改为具体类型
+}
+
+// ---------- 电梯维修单审核记录接口的类型 ----------
+export interface ILiftReportGetLogsRequest {
+  order_id: number
+}
+
+export interface ILiftReportGetLogsResponse {
+  code: number
+  message: string
+  data: ILiftReportAuditLogItem[]
+}
+
+export interface ILiftReportAuditLogItem {
+  id: number
+  order_id: number
+  user_id: number
+  realname: string
+  level: number
+  level_name: string
+  actions_status: number
+  status_text: string
+  reject_reason: string | null
+  create_time: string
+}

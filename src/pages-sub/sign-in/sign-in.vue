@@ -147,6 +147,7 @@
         </view>
 
         <view v-if="maintenance.isMaintain === 2" class="clock-in">
+          <wd-button type="success" @click="goReport()">维修单申请</wd-button>
           <maintenance-table
             :id="id"
             :showSelectColumn="false"
@@ -991,6 +992,13 @@ const handleFaultDetail = (row) => {
   }&elevatorName=${encodeURIComponent(elevatorName)}&faultSyn=${encodeURIComponent(faultSyn)}`
   uni.navigateTo({
     url,
+  })
+}
+
+// 跳转到电梯维保单申请
+const goReport = () => {
+  uni.navigateTo({
+    url: `/pages-sub/lift/file/report?id=${encodeURIComponent(liftInfo.value.elevatorId)}`,
   })
 }
 

@@ -24,6 +24,8 @@ export const svgStatic = {
   notificationSecondary: `${baseSvgUrl}/notification-secondary.svg`,
   notification: `${baseSvgUrl}/notification.svg`,
   star: `${baseSvgUrl}/star.svg`,
+  // 维修
+  repair: `${baseSvgUrl}/repair.svg`,
 }
 
 export const imageStatic = {

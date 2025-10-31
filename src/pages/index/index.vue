@@ -17,10 +17,11 @@
           confirm-type="search"
           @confirm="handleSearch"
           class="search-input"
+          v-model="searchValue"
           placeholder="请输入"
         />
         <button class="search-btn">
-          <wd-icon name="search" color="white" :size="px2rpx(12)"></wd-icon>
+          <wd-icon name="search" color="white" :size="px2rpx(12)" @click="handleSearch"></wd-icon>
         </button>
       </view>
       <!-- <image :src="svgStatic.notification" mode="aspectFit" class="notification-icon" /> -->
@@ -147,9 +148,24 @@ defineOptions({
   name: 'Home',
 })
 
+const searchValue = ref('')
+
 function handleSearch() {
-  console.log('触发搜索事件 :>> ')
+  const query = searchValue.value.trim()
+  if (!query) {
+    uni.showToast({
+      title: '请输入电梯名称',
+      icon: 'none',
+    })
+    return
+  }
+
+  // 跳转到电梯列表页面，带上搜索关键字
+  uni.navigateTo({
+    url: `${liftListPage}?flag=monitor&search=${query}`,
+  })
 }
+
 const hasNewMessage = ref(false)
 
 function handleNotificationClick() {

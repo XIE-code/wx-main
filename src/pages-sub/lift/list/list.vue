@@ -27,9 +27,10 @@
           placeholder="请输入"
           :disable-default-padding="true"
           :adjust-position="false"
+          v-model="searchValue"
         />
         <button class="search-btn">
-          <wd-icon name="search" color="white" :size="px2rpx(12)"></wd-icon>
+          <wd-icon name="search" color="white" :size="px2rpx(12)" @click="handleSearch"></wd-icon>
         </button>
       </view>
     </view>
@@ -37,6 +38,12 @@
     <!-- 内容区域 -->
     <view class="scroll-box">
       <view class="container">
+        <!-- 无数据提示 -->
+        <wd-status-tip
+          v-if="currentLevel === LEVEL.THIRD && ThreeList.length === 0"
+          type="search"
+          tip="当前搜索无结果"
+        />
         <!-- 一级 -->
         <view
           v-if="currentLevel === LEVEL.FIRST"
@@ -160,10 +167,22 @@ import { indexPage, liftMonitorPage, liftFilePage, liftEnterPage } from '@/commo
 
 const systemStore = useSystemStore()
 
+/* 搜索 */
+const searchValue = ref('')
+// 真正用来搜索的请求条件
+const searchQuery = ref('')
+
 const flag = ref('')
 onLoad((options) => {
   flag.value = options.flag
-  console.log('测试', flag.value)
+  if (options.search) {
+    searchQuery.value = options.search
+    searchValue.value = options.search
+    currentLevel.value = LEVEL.THIRD
+    fetchLiftList()
+  } else {
+    fetchDefaultList()
+  }
 })
 
 // 导航栏
@@ -172,8 +191,16 @@ function handleClickBack() {
   uni.switchTab({ url: indexPage })
 }
 
+// 搜索电梯名称
 function handleSearch() {
-  console.log('触发搜索事件 :>> ')
+  searchQuery.value = searchValue.value.trim()
+  if (!searchQuery.value) {
+    fetchDefaultList()
+    return
+  }
+  // 搜索电梯默认跳转到三级列表
+  currentLevel.value = LEVEL.THIRD
+  fetchLiftList()
 }
 
 // 定义层级状态
@@ -189,22 +216,24 @@ const currentLevel = ref(LEVEL.FIRST) // 当前层级状态
 const liftList = ref<ILiftListResponse[]>([])
 // 二级
 const SecondList = ref<ILiftListResponse[]>([])
-console.log('SecondList :>> ', SecondList)
 // 三级
 const ThreeList = ref<ILiftListResponse[]>([])
-console.log('ThreeList :>> ', ThreeList)
 
-postLiftList({
-  limit: '10',
-  mode: 'group',
-  page: '1',
-})
-  .then((result) => {
-    liftList.value = result
+// 一级点击调用接口
+const fetchDefaultList = () => {
+  currentLevel.value = LEVEL.FIRST
+  postLiftList({
+    limit: '10',
+    mode: 'group',
+    page: '1',
   })
-  .catch((err) => {
-    console.log('postLiftList err :>> ', err)
-  })
+    .then((result) => {
+      liftList.value = result
+    })
+    .catch((err) => {
+      console.log('postLiftList err :>> ', err)
+    })
+}
 
 /* 根据 is_online 获取颜色、文字 */
 const getItemOnline = (item: ILiftListResponse, type: 'color' | 'text' | 'class' | 'icon') => {
@@ -276,6 +305,22 @@ const handleAddElevator = () => {
   uni.navigateTo({
     url: liftEnterPage,
   })
+}
+
+// searchValue 搜索获取电梯名称
+const fetchLiftList = () => {
+  postLiftList({
+    limit: '100',
+    mode: 'elevator',
+    page: '1',
+    lift_name: searchQuery.value,
+  })
+    .then((result) => {
+      ThreeList.value = result
+    })
+    .catch((err) => {
+      console.log('postLiftList err :>> ', err)
+    })
 }
 </script>
 
