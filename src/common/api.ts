@@ -33,3 +33,8 @@ export const liftReportListApi = '/repair/getList' // 电梯维修单列表获�
 export const liftReportDetailApi = '/repair/getInfo' // 电梯维修单详情获取
 export const liftReportUpdateApi = '/repair/updateStatus' // 电梯维修单提交审核（更新）
 export const liftReportGetLogsApi = '/repair/getLogs' // 电梯维修单审核记录
+
+export const faultListApi = '/manualAnalyze/components' // 故障部件列表
+export const faultFailureListApi = '/manualAnalyze/causes' // 故障部件故障列表
+export const faultAnalysisApi = '/manualAnalyze/saveAnalyze' // 提交故障分析
+export const faultAnalysisTemplateApi = '/manualAnalyze/analyze' // 匹配故障分析模板

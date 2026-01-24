@@ -164,8 +164,6 @@ const fetchLogs = () => {
   getLiftReportGetLogs({
     order_id: Number(id.value),
   }).then((res) => {
-    console.log('获取审核日志', res)
-
     steps.value = res.map((item) => ({
       statusText: item.statusText || '无状态',
       realname: item.realname || '待处理', // 假设接口有description字段

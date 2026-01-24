@@ -260,6 +260,13 @@
           }
         },
         {
+          "path": "lift/monitor/warning-detail copy",
+          "type": "page",
+          "style": {
+            "navigationBarTitleText": "预警详情"
+          }
+        },
+        {
           "path": "lift/monitor/warning-detail",
           "type": "page",
           "style": {

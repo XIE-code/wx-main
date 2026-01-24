@@ -158,6 +158,8 @@ postKnowledgeCategoryList({
   parent_id: 0,
 })
   .then((result) => {
+    console.table(result, ['name', 'id'])
+
     const indexBarList = result.reduce(
       (arrList: IIndexList[], current: IKnowledgeCategoryListResponse) => {
         const index = getUpperCaseByName(current.name)

@@ -31,6 +31,7 @@ interface NavigateToOptions {
        "/pages-sub/lift/monitor/feedback" |
        "/pages-sub/lift/monitor/monitor copy" |
        "/pages-sub/lift/monitor/monitor" |
+       "/pages-sub/lift/monitor/warning-detail copy" |
        "/pages-sub/lift/monitor/warning-detail";
 }
 interface RedirectToOptions extends NavigateToOptions {}

@@ -370,7 +370,9 @@ const handleWarningAction = (row: any) => {
       '&name=' +
       liftInfo.value.name +
       '&troubleName=' +
-      row.troubleName,
+      row.troubleName +
+      '&elevatorId=' +
+      liftInfo.value.elevatorId,
   })
 }
 
