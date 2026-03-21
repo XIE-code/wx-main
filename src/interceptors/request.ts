@@ -57,7 +57,11 @@ const httpInterceptor = {
     // 效仿axios
     if (res.statusCode >= 200 && res.statusCode < 300) {
       const data = res.data as { code: string }
-      if (data.code === '0') {
+      const msg = (res.data as any)?.msg ?? ''
+      const needRelogin =
+        data.code === '0' &&
+        /(登录|token|失效|过期|未登录|认证)/i.test(String(msg))
+      if (needRelogin) {
         const userStore = useUserStore()
         userStore.resetUserInfo()
         uni.navigateTo({ url: loginPage })

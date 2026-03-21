@@ -58,8 +58,8 @@ const moveFloorByFloor = async (targetFloor) => {
   isOpen.value = false
   if (targetFloor > currentFloor.value) {
     directionIcon.value = '↑'
-    emit('directionChanged', 'up') // 触发新事件，传递上升方向
-    for (let i = currentFloor.value; i <= targetFloor; i++) {
+    emit('directionChanged', 'up')
+    for (let i = currentFloor.value; i < targetFloor; i++) {
       await new Promise((resolve) => {
         setTimeout(() => {
           currentFloor.value = i + 1
@@ -86,13 +86,11 @@ const moveFloorByFloor = async (targetFloor) => {
   isMoving.value = false
   // 到达目标楼层后，通知父组件运行方向为开关门
   emit('directionChanged', '')
-  // 移动完成后关门
+  // 到达后开门，停留 2 秒后关门
   isOpen.value = true
-  if (props.elevatorData.direction === 'close') {
-    setTimeout(() => {
-      isOpen.value = false
-    }, 2000)
-  }
+  setTimeout(() => {
+    isOpen.value = false
+  }, 2000)
   // 移动完成后通知父组件更新数据
   emit('updateRequest')
 }
@@ -100,19 +98,17 @@ const moveFloorByFloor = async (targetFloor) => {
 // 根据后端数据更新电梯状态
 const updateElevatorStatus = async () => {
   if (isMoving.value) return
-  const { targetFloor } = props.elevatorData
-  isOpen.value = false
+  const { targetFloor, doorStatus } = props.elevatorData
+  // 已到达目标楼层：同步门状态后返回
   if (Number(targetFloor) === Number(currentFloor.value)) {
     directionIcon.value = ''
+    isOpen.value = doorStatus === 'open'
     return
   }
-  // 如果有新的目标楼层，先开门
-  if (targetFloor !== currentFloor.value) {
-    isOpen.value = true
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-  }
+  // 需要移动：先关门，再逐层移动
+  isOpen.value = false
+  await new Promise((resolve) => setTimeout(resolve, 500))
 
-  // 逐楼层移动电梯
   await moveFloorByFloor(targetFloor)
 }
 

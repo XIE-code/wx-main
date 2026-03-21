@@ -25,7 +25,10 @@
     <view class="scroll-box">
       <view class="container">
         <view>电梯地址： {{ liftInfo.address }}</view>
-        <view>电梯名称： {{ liftInfo.name }}</view>
+        <view class="link-text" @click="goMonitor">
+          电梯名称： {{ liftInfo.name }}
+          <text class="link-tip">（点击查看监控）</text>
+        </view>
         <view>维保类型： {{ maintenance.maintType }}</view>
         <view>维保状态： {{ getMaintenanceType(maintenance.isMaintain) }}</view>
 
@@ -351,12 +354,12 @@ import QQMapWX from './qqmap-wx-jssdk'
 import { useUserStore } from '@/store'
 /* service */
 import {
+  getTodayMaintenance,
   postMaintenanceDetail,
   postMaintenanceSignature,
   postMaintenanceSignIn,
-} from '@/service/maintenance/maintenance'
+} from '@/service/maintenance/maintenance' // getTodayMaintenance: 电梯故障记录统计
 import { IElevatorInfo, IMaintenanceBasis, IAiProposalCheckItem } from '@/service/maintenance/type'
-import { getTodayMaintenance } from '@/service/maintenance/maintenance' // 电梯故障记录统计
 /* utils */
 import { isNullOrUndefined, px2rpx, uniShowToast } from '@/utils/tools'
 /* constant */
@@ -997,8 +1000,21 @@ const handleFaultDetail = (row) => {
 
 // 跳转到电梯维保单申请
 const goReport = () => {
+  const elevatorId = (liftInfo.value as any).elevatorId
   uni.navigateTo({
-    url: `/pages-sub/lift/file/report?id=${encodeURIComponent(liftInfo.value.elevatorId)}`,
+    url: `/pages-sub/lift/file/report?id=${encodeURIComponent(elevatorId)}`,
+  })
+}
+
+// 跳转到电梯监控页
+const goMonitor = () => {
+  const elevatorId = (liftInfo.value as any).elevatorId
+  if (!elevatorId) {
+    uniShowToast('缺少电梯ID，无法跳转')
+    return
+  }
+  uni.navigateTo({
+    url: `/pages-sub/lift/monitor/monitor?elevatorId=${encodeURIComponent(elevatorId)}`,
   })
 }
 
@@ -1126,6 +1142,12 @@ $rpx-92: px2rpx(92);
       }
     }
   }
+}
+
+.link-tip {
+  margin-left: 8rpx;
+  font-size: 24rpx;
+  color: #1e80ff;
 }
 
 .signature-box {

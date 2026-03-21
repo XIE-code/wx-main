@@ -102,30 +102,27 @@
 
             <!-- 新增：折线图下方的人工分析表单 -->
             <view class="chart-footer">
-              <view
-                class="analysis-form"
-                v-if="!isTemplate"
-                v-for="(match, idx) in matchedPart"
-                :key="idx"
-              >
-                <view class="form-title">
-                  🍳故障分析结果：
-                  <text class="similarity">{{ formatPercent(match.similarity) }}</text>
-                </view>
-                <view class="matched-result">
-                  <view class="result-item">
-                    <span class="result-percent">{{ match.templateName }}</span>
+              <template v-if="!isTemplate">
+                <view class="analysis-form" v-for="(match, idx) in matchedPart" :key="idx">
+                  <view class="form-title">
+                    🍳故障分析结果：
+                    <text class="similarity">{{ formatPercent(match.similarity) }}</text>
                   </view>
-                  <view class="result-desc">
-                    <span class="desc-label">故障部件：</span>
-                    {{ match.componentName }}
-                  </view>
-                  <view class="result-desc">
-                    <span class="desc-label">故障成因：</span>
-                    {{ match.causeTitle }}
+                  <view class="matched-result">
+                    <view class="result-item">
+                      <span class="result-percent">{{ match.templateName }}</span>
+                    </view>
+                    <view class="result-desc">
+                      <span class="desc-label">故障部件：</span>
+                      {{ match.componentName }}
+                    </view>
+                    <view class="result-desc">
+                      <span class="desc-label">故障成因：</span>
+                      {{ match.causeTitle }}
+                    </view>
                   </view>
                 </view>
-              </view>
+              </template>
               <view class="analysis-form" v-if="isTemplate">
                 <view class="form-title">未匹配到模板 - 请维保人员进行人工分析</view>
 
@@ -282,7 +279,7 @@ const axisColorMap: Record<string, string> = {
 }
 
 // 表单选项列表
-const partsList = ref(Array<{ id: number; name: string }>()) // 部件列表
+const partsList = ref<{ id: number; name: string }[]>([]) // 部件列表
 const reasonList = ref([])
 const directionList = ref([
   { direction_code: '', direction_name: '请选择抖动方向' },
@@ -339,6 +336,8 @@ onLoad((query) => {
         troubleId.value = res[0].troubleId // 设置故障ID
         // 格式化故障记录数据
         detailList.value = res.map((item: any) => ({
+          // 兼容后端不同字段命名，统一文件URL
+          fileUrl: item.fileUrl || item.file_url || item.s_url || item.surl || '',
           ...item, // 保留原始数据
           isChartVisible: false, // 图表初始不可见
           isExpanded: false, // 初始未展开
@@ -376,6 +375,7 @@ const convertNegativeZero = (num: number) => (num === 0 ? 0 : num)
  */
 const handleExpandChart = (item: any, index: number) => {
   const currentItem = detailList.value[index]
+  const fileUrl = item?.fileUrl || item?.file_url || item?.s_url || item?.surl || ''
   // 切换图表可见状态
   currentItem.isChartVisible = !currentItem.isChartVisible
   currentItem.isExpanded = !currentItem.isExpanded
@@ -383,7 +383,11 @@ const handleExpandChart = (item: any, index: number) => {
   if (!currentItem.isExpanded) return
 
   // 请求加速度数据
-  postLiftWarningAcceleration({ fileUrl: item.fileUrl }).then((res) => {
+  if (!fileUrl) {
+    uni.showToast({ title: '文件URL为空，无法查看详情', icon: 'none' })
+    return
+  }
+  postLiftWarningAcceleration({ fileUrl }).then((res) => {
     if (!Array.isArray(res)) return // 数据格式验证
 
     // 数据存储数组
@@ -490,10 +494,10 @@ const handleExpandChart = (item: any, index: number) => {
     }
   })
 
-  //匹配故障分析模板
+  // 匹配故障分析模板
   postFaultAnalysisTemplate({
     elevator_id: Number(elevatorId.value) || 0,
-    s_url: item.fileUrl || '',
+    s_url: fileUrl,
   }).then((res) => {
     if (res && res.length > 0) {
       isTemplate.value = false

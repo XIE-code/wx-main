@@ -112,6 +112,7 @@ export interface ILiftOneInfoResponse {
   load: number // 载重
   userId1: string // 维保人员名称
   isOnline?: string // 是否在线
+  system?: number // 系统类型：1=二进制MQTT(monitor/view)，3=JSON MQTT(status/)
 }
 
 /* 获取楼层信息请求参数 */

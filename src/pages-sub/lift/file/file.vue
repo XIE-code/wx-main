@@ -182,10 +182,11 @@ import wrapper from '@/layouts/wrapper.vue'
 /* API */
 // import mqtt from 'mqtt/dist/mqtt'
 import { createMqttClient } from '@/utils/mqttClient'
+import { parseMqttBinary, binaryToRunInfo } from '@/utils/mqttBinaryParser'
 import { http } from '@/utils/http'
 /* service */
 import { postGetLiftFloor, postLiftOneInfo } from '@/pages-sub/service/lift/lift'
-import { ILiftOneInfoResponse } from '@/pages-sub/service/lift/type'
+import { ILiftOneInfoResponse, IFloorInfo } from '@/pages-sub/service/lift/type'
 /* utils */
 import { px2rpx } from '@/utils/tools'
 /* constant */
@@ -229,14 +230,24 @@ const handleFloorChanged = (floor) => {
 const runInfo = ref(runInfoData)
 // 定义楼层列表响应式变量
 const floorList = ref([])
+// 楼层映射 mqttFloor->showFloor，用于 system=1 的楼层显示
+const floorMapList = ref<IFloorInfo[]>([])
 
 // 定义 elevatorData 响应式变量，将 runInfo 中的数据传递给它
-const elevatorData = computed(() => ({
-  doorStatus: runInfo.value.status === 'stop' ? 'running' : 'door', // 根据运行状态判断门状态
-  targetFloor: runInfo.value.floor || runInfo.value.floorEnd || '',
-  direction: runInfo.value.direction || '', // 运行方向
-  isMoving: runInfo.value.status === 'running', // 是否正在移动
-}))
+// targetFloor 为 1-based 显示值（system=1 时 floor 已是显示值，system=3 时 getRealFloor 做 +1）
+const elevatorData = computed(() => {
+  const floor = runInfo.value.floor ?? runInfo.value.floorEnd
+  const displayFloor = floor != null ? Number(getRealFloor(floor)) : ''
+  // doorStatus: 'open'=门开 'closed'=门关，供电梯动画使用
+  const doorStatus =
+    runInfo.value.status === 'door' ? 'open' : runInfo.value.status === 'stop' ? 'closed' : 'closed'
+  return {
+    doorStatus,
+    targetFloor: displayFloor,
+    direction: runInfo.value.direction || '',
+    isMoving: runInfo.value.status === 'running',
+  }
+})
 
 // const getRealFloor = (floor: number) => {
 //   if (floor === null) return ''
@@ -245,8 +256,9 @@ const elevatorData = computed(() => ({
 
 const getRealFloor = (floor: number | null) => {
   if (floor === null) return ''
-  const realFloor = floor + 1
-  return realFloor
+  // system=1 时 floor 已是显示值，不进行 +1
+  if (liftInfo.value.system === 1) return floor
+  return floor + 1
 }
 
 // const getRunInfo = (key: string) => {
@@ -444,6 +456,15 @@ const handleClickBtn = (item: any) => {
   }
 
   if (item.type === 'run') {
+    // system=1 时使用 MQTT 实时数据，不调用 getStatus
+    if (liftInfo.value.system === 1) {
+      uni.showToast({
+        title: '实时数据由 MQTT 推送',
+        icon: 'none',
+        duration: 1500,
+      })
+      return
+    }
     const oldRunInfo = { ...runInfo.value }
     http
       .post('/lift/getStatus', { register_code: liftInfo.value.registerCode })
@@ -518,7 +539,26 @@ const connectToMQTT = () => {
     rejectUnauthorized: false, // 如果需要忽略证书验证
   })
 
-  const topic = `status/${liftInfo.value.registerCode}`
+  const system = liftInfo.value.system ?? 3
+  const topic =
+    system === 1
+      ? `monitor/view/${liftInfo.value.elevatorNumber}`
+      : `status/${liftInfo.value.registerCode}`
+
+  // system=1 时需向 pageaccess 发布请求，设备才会推送数据
+  const publishPageAccess = (code: '10' | '30') => {
+    if (system !== 1 || !client || !client.publish) return
+    const elevatorNumber = String(liftInfo.value.elevatorNumber ?? '')
+    const payload = JSON.stringify({
+      id: elevatorNumber,
+      fcode: '1',
+      code,
+      version: [],
+      pagecode: [1, 2, 3, 4],
+      new: 0,
+    })
+    client.publish('pageaccess', payload)
+  }
 
   // 监听连接事件并订阅主题
   client.on('connect', () => {
@@ -527,30 +567,83 @@ const connectToMQTT = () => {
       if (err) {
         console.error('[MQTT] ❌ 订阅失败', err)
       } else {
-        console.log('[MQTT] 📥 已订阅主题:', topic)
+        console.log(`[MQTT] 📥 已订阅主题: ${topic} (system=${system})`)
       }
     })
+    if (system === 1) {
+      publishPageAccess('10')
+      publishPageAccess('30')
+      const t1 = setInterval(() => publishPageAccess('30'), 4000)
+      const t2 = setInterval(() => publishPageAccess('10'), 5000)
+      ;(client as any)._pageAccessTimers = [t1, t2]
+      console.log('[MQTT] 📤 已发布 pageaccess 请求 (system=1)')
+    }
   })
 
   client.on('message', (topic, message) => {
-    try {
-      const newData = JSON.parse(message.toString())
-      // 遍历新数据，若值不为空则更新，否则保持原值
-      for (const key in newData) {
-        // 修改此处，使用 Object.prototype.hasOwnProperty.call
-        if (
-          Object.prototype.hasOwnProperty.call(newData, key) &&
-          newData[key] !== null &&
-          newData[key] !== undefined
-        ) {
-          runInfo.value[key] = newData[key]
+    if (system === 1) {
+      // system=1: 二进制协议（小程序无 Buffer，避免直接引用）
+      try {
+        let msgBuffer: ArrayBuffer | Uint8Array | string | null = null
+        if (message instanceof ArrayBuffer || message instanceof Uint8Array) {
+          msgBuffer = message
+        } else if (typeof message === 'string') {
+          msgBuffer = message
+        } else if (typeof Buffer !== 'undefined' && (message as any) instanceof Buffer) {
+          msgBuffer = message as any
+        } else if (message && typeof (message as any).byteLength === 'number') {
+          msgBuffer = message as ArrayBuffer
         }
+        if (!msgBuffer) {
+          console.warn('[MQTT] system=1 无法识别的消息类型:', typeof message)
+          return
+        }
+        const parsed = parseMqttBinary(msgBuffer)
+        const update = binaryToRunInfo(parsed)
+        if (Object.keys(update).length > 0) {
+          for (const key in update) {
+            if (key === 'mqttFloor') {
+              const mqttFloor = update.mqttFloor
+              if (mqttFloor != null) {
+                const mapList = floorMapList.value
+                const item = mapList?.find((f) => f.mqttFloor === mqttFloor)
+                const displayFloor = item != null ? item.actualFloor : mqttFloor
+                // system=1 时存显示值（1-based），getRealFloor 不再 +1
+                runInfo.value.floor = displayFloor
+              }
+            } else if (
+              key !== 'mqttFloor' &&
+              Object.prototype.hasOwnProperty.call(update, key) &&
+              update[key as keyof typeof update] !== null &&
+              update[key as keyof typeof update] !== undefined
+            ) {
+              runInfo.value[key as keyof typeof runInfo.value] = update[key as keyof typeof update]
+            }
+          }
+          runInfo.value.gmt = new Date().toISOString()
+          console.log('[MQTT] 📩 二进制消息已解析并更新:', update)
+        }
+      } catch (error) {
+        console.error('[MQTT] ❌ 二进制解析失败:', error)
       }
-      console.log(`[MQTT] 📩 接收到消息：${topic} - ${message.toString()}`)
-      console.log('[MQTT] 更新后的 runInfo 值:', runInfo.value)
-      console.log('floorStart:', runInfo.value.floorStart)
-    } catch (error) {
-      console.error('[MQTT] ❌ 解析消息失败:', error)
+    } else {
+      // system=3: JSON 协议
+      try {
+        const newData = JSON.parse(message.toString())
+        for (const key in newData) {
+          if (
+            Object.prototype.hasOwnProperty.call(newData, key) &&
+            newData[key] !== null &&
+            newData[key] !== undefined
+          ) {
+            runInfo.value[key] = newData[key]
+          }
+        }
+        console.log(`[MQTT] 📩 接收到消息：${topic} - ${message.toString()}`)
+        console.log('[MQTT] 更新后的 runInfo 值:', runInfo.value)
+      } catch (error) {
+        console.error('[MQTT] ❌ JSON 解析消息失败:', error)
+      }
     }
   })
 
@@ -580,34 +673,38 @@ onLoad((options) => {
       postGetLiftFloor({ id: elevatorId, ele_unmber: liftInfo.value.elevatorNumber }).then(
         (result) => {
           floorList.value = result.list.map((item) => item.actualFloor)
+          floorMapList.value = result.list || []
           connectToMQTT()
         },
       )
 
-      http
-        .post('/lift/getStatus', { register_code: liftInfo.value.registerCode })
-        .then((res) => {
-          console.log('历史运行记录 =>', res)
+      // system=1 时使用 MQTT 实时数据，不调用 getStatus
+      if (liftInfo.value.system !== 1) {
+        http
+          .post('/lift/getStatus', { register_code: liftInfo.value.registerCode })
+          .then((res) => {
+            console.log('历史运行记录 =>', res)
 
-          if (res && Object.keys(res).length > 0) {
-            runInfo.value = res
-          } else {
-            runInfo.value = runInfoData // 使用默认值清空旧数据
+            if (res && Object.keys(res).length > 0) {
+              runInfo.value = res
+            } else {
+              runInfo.value = runInfoData // 使用默认值清空旧数据
+              uni.showToast({
+                title: '暂无运行数据',
+                icon: 'none',
+                duration: 2000,
+              })
+            }
+          })
+          .catch((error) => {
+            console.error('获取运行信息失败', error)
             uni.showToast({
-              title: '暂无运行数据',
+              title: '请求失败',
               icon: 'none',
               duration: 2000,
             })
-          }
-        })
-        .catch((error) => {
-          console.error('获取运行信息失败', error)
-          uni.showToast({
-            title: '请求失败',
-            icon: 'none',
-            duration: 2000,
           })
-        })
+      }
     })
     .catch((err) => {
       console.log('postLiftOneInfo err:>> ', err)
@@ -616,6 +713,10 @@ onLoad((options) => {
 
 onHide(() => {
   if (client) {
+    const timers = (client as any)._pageAccessTimers
+    if (Array.isArray(timers)) {
+      timers.forEach((t: number) => clearInterval(t))
+    }
     client.end()
   }
 })
