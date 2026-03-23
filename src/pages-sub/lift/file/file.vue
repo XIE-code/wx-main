@@ -180,9 +180,6 @@
 /* components */
 import wrapper from '@/layouts/wrapper.vue'
 /* API */
-// import mqtt from 'mqtt/dist/mqtt'
-import { createMqttClient } from '@/utils/mqttClient'
-import { parseMqttBinary, binaryToRunInfo } from '@/utils/mqttBinaryParser'
 import { http } from '@/utils/http'
 /* service */
 import { postGetLiftFloor, postLiftOneInfo } from '@/pages-sub/service/lift/lift'
@@ -204,6 +201,7 @@ import {
   showInfo,
   fileListData,
 } from '../monitor/monitor-info'
+import { useLiftMqttSync } from '../monitor/components/useLiftMqttSync'
 /* static */
 
 // 返回上一页
@@ -365,7 +363,7 @@ const errorList = ref([])
 
 const showBtnContent = ref<maintenanceBtnType>(fileListData[0].type)
 
-//定义电梯监控的按钮列表
+// 定义电梯监控的按钮列表
 // const btnList = ref<btnType[]>(btnListData)
 // 定义档案资料的按钮列表
 const fileList = ref<btnType[]>(fileListData)
@@ -505,164 +503,11 @@ const linkEffect = () => {
   })
 }
 
-let client: any = null
-
-const connectToMQTT = () => {
-  const clientId = 'vue_mqtt_client_' + Math.random().toString(16).substr(2, 8)
-  const username = import.meta.env.VITE_MQTT_USERNAME
-  const password = import.meta.env.VITE_MQTT_PASSWORD
-
-  let host = ''
-  let port = 0
-  let url = ''
-
-  // 微信小程序环境
-  // #ifdef MP-WEIXIN
-  url = 'wxs://sharemarttech.com:8084/mqtt' // ✅ 使用完整地址，符合 wx-mqtt 要求
-  // #endif
-
-  // H5环境
-  // #ifdef H5
-  const h5Url = new URL(import.meta.env.VITE_MQTT_URL)
-  host = h5Url.hostname
-  port = h5Url.port ? parseInt(h5Url.port) : h5Url.protocol === 'wss:' ? 443 : 80
-  url = `${h5Url.protocol}//${host}:${port}/mqtt` // 添加H5的完整连接URL
-  // #endif
-
-  // 创建MQTT客户端
-  client = createMqttClient({
-    ...(url ? { url } : { host, port }),
-    clientId,
-    username,
-    password,
-    protocol: 'wss', // 明确指定协议为wss
-    rejectUnauthorized: false, // 如果需要忽略证书验证
-  })
-
-  const system = liftInfo.value.system ?? 3
-  const topic =
-    system === 1
-      ? `monitor/view/${liftInfo.value.elevatorNumber}`
-      : `status/${liftInfo.value.registerCode}`
-
-  // system=1 时需向 pageaccess 发布请求，设备才会推送数据
-  const publishPageAccess = (code: '10' | '30') => {
-    if (system !== 1 || !client || !client.publish) return
-    const elevatorNumber = String(liftInfo.value.elevatorNumber ?? '')
-    const payload = JSON.stringify({
-      id: elevatorNumber,
-      fcode: '1',
-      code,
-      version: [],
-      pagecode: [1, 2, 3, 4],
-      new: 0,
-    })
-    client.publish('pageaccess', payload)
-  }
-
-  // 监听连接事件并订阅主题
-  client.on('connect', () => {
-    console.log('[MQTT] ✅ 已连接服务器')
-    client.subscribe(topic, (err) => {
-      if (err) {
-        console.error('[MQTT] ❌ 订阅失败', err)
-      } else {
-        console.log(`[MQTT] 📥 已订阅主题: ${topic} (system=${system})`)
-      }
-    })
-    if (system === 1) {
-      publishPageAccess('10')
-      publishPageAccess('30')
-      const t1 = setInterval(() => publishPageAccess('30'), 4000)
-      const t2 = setInterval(() => publishPageAccess('10'), 5000)
-      ;(client as any)._pageAccessTimers = [t1, t2]
-      console.log('[MQTT] 📤 已发布 pageaccess 请求 (system=1)')
-    }
-  })
-
-  client.on('message', (topic, message) => {
-    if (system === 1) {
-      // system=1: 二进制协议（小程序无 Buffer，避免直接引用）
-      try {
-        let msgBuffer: ArrayBuffer | Uint8Array | string | null = null
-        if (message instanceof ArrayBuffer || message instanceof Uint8Array) {
-          msgBuffer = message
-        } else if (typeof message === 'string') {
-          msgBuffer = message
-        } else if (typeof Buffer !== 'undefined' && (message as any) instanceof Buffer) {
-          msgBuffer = message as any
-        } else if (message && typeof (message as any).byteLength === 'number') {
-          msgBuffer = message as ArrayBuffer
-        }
-        if (!msgBuffer) {
-          console.warn('[MQTT] system=1 无法识别的消息类型:', typeof message)
-          return
-        }
-        const parsed = parseMqttBinary(msgBuffer)
-        const update = binaryToRunInfo(parsed)
-        if (Object.keys(update).length > 0) {
-          for (const key in update) {
-            if (key === 'mqttFloor') {
-              const mqttFloor = update.mqttFloor
-              if (mqttFloor != null) {
-                const mapList = floorMapList.value
-                const item = mapList?.find((f) => f.mqttFloor === mqttFloor)
-                const displayFloor = item != null ? item.actualFloor : mqttFloor
-                // system=1 时存显示值（1-based），getRealFloor 不再 +1
-                runInfo.value.floor = displayFloor
-              }
-            } else if (
-              key !== 'mqttFloor' &&
-              Object.prototype.hasOwnProperty.call(update, key) &&
-              update[key as keyof typeof update] !== null &&
-              update[key as keyof typeof update] !== undefined
-            ) {
-              runInfo.value[key as keyof typeof runInfo.value] = update[key as keyof typeof update]
-            }
-          }
-          runInfo.value.gmt = new Date().toISOString()
-          console.log('[MQTT] 📩 二进制消息已解析并更新:', update)
-        }
-      } catch (error) {
-        console.error('[MQTT] ❌ 二进制解析失败:', error)
-      }
-    } else {
-      // system=3: JSON 协议
-      try {
-        const newData = JSON.parse(message.toString())
-        for (const key in newData) {
-          if (
-            Object.prototype.hasOwnProperty.call(newData, key) &&
-            newData[key] !== null &&
-            newData[key] !== undefined
-          ) {
-            runInfo.value[key] = newData[key]
-          }
-        }
-        console.log(`[MQTT] 📩 接收到消息：${topic} - ${message.toString()}`)
-        console.log('[MQTT] 更新后的 runInfo 值:', runInfo.value)
-      } catch (error) {
-        console.error('[MQTT] ❌ JSON 解析消息失败:', error)
-      }
-    }
-  })
-
-  client.on('close', () => {
-    console.warn('[MQTT] ⚠️ 连接已关闭（可能是异常断开）')
-  })
-
-  client.on('offline', () => {
-    console.warn('[MQTT] ⚠️ 客户端处于离线状态')
-  })
-
-  client.on('error', (err) => {
-    console.error('[MQTT] ❌ 连接出现错误:', err)
-  })
-
-  client.on('end', () => {
-    console.log('[MQTT] ⛔ 连接已结束')
-  })
-}
+const { connect: connectToMQTT, disconnect: disconnectMQTT } = useLiftMqttSync({
+  liftInfo,
+  runInfo,
+  floorMapList,
+})
 
 onLoad((options) => {
   const elevatorId = options.elevatorId
@@ -712,13 +557,7 @@ onLoad((options) => {
 })
 
 onHide(() => {
-  if (client) {
-    const timers = (client as any)._pageAccessTimers
-    if (Array.isArray(timers)) {
-      timers.forEach((t: number) => clearInterval(t))
-    }
-    client.end()
-  }
+  disconnectMQTT()
 })
 
 const changeDirection = ref('')
@@ -872,29 +711,31 @@ $rpx-60: px2rpx(60);
     // }
     .header {
       @extend %flex-center;
-      justify-content: space-between;
       align-items: center; // 垂直居中
+      justify-content: space-between;
       background: #faf0e6;
       .custom-view-button {
         // 自定义宽度，实现长方形效果
         width: 100rpx;
         // 自定义高度
         height: 80rpx;
-        // 绿色背景
-        background-color: #07c160;
+        margin-right: 20rpx;
+        // 垂直居中
+        line-height: 70rpx;
         // 文字颜色
         color: white;
         // 文字居中
         text-align: center;
-        // 垂直居中
-        line-height: 70rpx;
-        // 去除圆角，保持长方形
-        border-radius: 0;
-        margin-right: 20rpx;
-        border-radius: 80%;
         // 鼠标指针样式
         cursor: pointer;
-        box-shadow: rgba(0, 0, 0, 0.3) 0px 19px 38px, rgba(0, 0, 0, 0.22) 0px 15px 12px;
+        // 绿色背景
+        background-color: #07c160;
+        // 去除圆角，保持长方形
+        border-radius: 0;
+        border-radius: 80%;
+        box-shadow:
+          rgba(0, 0, 0, 0.3) 0px 19px 38px,
+          rgba(0, 0, 0, 0.22) 0px 15px 12px;
         transition: transform 0.3s ease; // 添加过渡效果，使放大更平滑
 
         &:hover {
@@ -902,24 +743,26 @@ $rpx-60: px2rpx(60);
         }
       }
       .custom-view-button-right {
-        margin-left: 20rpx; // 最后一个按钮去除右边距
         // 自定义宽度，实现长方形效果
         width: 100rpx;
         // 自定义高度
         height: 80rpx;
-        // 绿色背景
-        background-color: #00bbff;
+        margin-left: 20rpx; // 最后一个按钮去除右边距
+        // 垂直居中
+        line-height: 70rpx;
         // 文字颜色
         color: #ffffff;
         // 文字居中
         text-align: center;
-        // 垂直居中
-        line-height: 70rpx;
-        // 去除圆角，保持长方形
-        border-radius: 80%;
         // 鼠标指针样式
         cursor: pointer;
-        box-shadow: rgba(0, 0, 0, 0.3) 0px 19px 38px, rgba(0, 0, 0, 0.22) 0px 15px 12px;
+        // 绿色背景
+        background-color: #00bbff;
+        // 去除圆角，保持长方形
+        border-radius: 80%;
+        box-shadow:
+          rgba(0, 0, 0, 0.3) 0px 19px 38px,
+          rgba(0, 0, 0, 0.22) 0px 15px 12px;
         transition: transform 0.3s ease; // 添加过渡效果，使放大更平滑
 
         &:hover {
@@ -967,20 +810,20 @@ $rpx-60: px2rpx(60);
 }
 
 .card {
-  width: 100%;
-  height: 280rpx;
-  background: linear-gradient(220.55deg, #8fff85 0%, #39a0ff 100%);
-  border-radius: 60rpx; /* 四个角圆角 */
-  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.1); /* 阴影 */
-  padding: 24rpx;
   display: flex;
   flex-direction: column;
   justify-content: space-between; /* 让内容和按钮分开上下 */
+  width: 100%;
+  height: 280rpx;
+  padding: 24rpx;
+  background: linear-gradient(220.55deg, #8fff85 0%, #39a0ff 100%);
+  border-radius: 60rpx; /* 四个角圆角 */
+  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.1); /* 阴影 */
 }
 
 .card-header {
-  font-weight: bold; /* 加重显示 */
   font-size: 32rpx;
+  font-weight: bold; /* 加重显示 */
   color: #333;
 }
 

@@ -167,12 +167,10 @@
 /* components */
 import wrapper from '@/layouts/wrapper.vue'
 /* API */
-// import mqtt from 'mqtt/dist/mqtt'
-import { createMqttClient } from '@/utils/mqttClient'
 import { http } from '@/utils/http'
 /* service */
 import { postGetLiftFloor, postLiftOneInfo } from '@/pages-sub/service/lift/lift'
-import { ILiftOneInfoResponse } from '@/pages-sub/service/lift/type'
+import { ILiftOneInfoResponse, IFloorInfo } from '@/pages-sub/service/lift/type'
 /* utils */
 import { px2rpx } from '@/utils/tools'
 /* constant */
@@ -189,6 +187,7 @@ import {
   runInfoData,
   showInfo,
 } from './monitor-info'
+import { useLiftMqttSync } from './components/useLiftMqttSync'
 /* static */
 import { imageStatic } from '@/common/static'
 
@@ -214,14 +213,22 @@ const handleFloorChanged = (floor) => {
 const runInfo = ref(runInfoData)
 // 定义楼层列表响应式变量
 const floorList = ref([])
+// 楼层映射 mqttFloor->showFloor，用于 system=1 的楼层显示
+const floorMapList = ref<IFloorInfo[]>([])
 
 // 定义 elevatorData 响应式变量，将 runInfo 中的数据传递给它
-const elevatorData = computed(() => ({
-  doorStatus: runInfo.value.status === 'stop' ? 'running' : 'door', // 根据运行状态判断门状态
-  targetFloor: runInfo.value.floor || runInfo.value.floorEnd || '',
-  direction: runInfo.value.direction || '', // 运行方向
-  isMoving: runInfo.value.status === 'running', // 是否正在移动
-}))
+const elevatorData = computed(() => {
+  const floor = runInfo.value.floor ?? runInfo.value.floorEnd
+  const displayFloor = floor != null ? Number(getRealFloor(floor)) : ''
+  const doorStatus =
+    runInfo.value.status === 'door' ? 'open' : runInfo.value.status === 'stop' ? 'closed' : 'closed'
+  return {
+    doorStatus,
+    targetFloor: displayFloor,
+    direction: runInfo.value.direction || '',
+    isMoving: runInfo.value.status === 'running',
+  }
+})
 
 // const getRealFloor = (floor: number) => {
 //   if (floor === null) return ''
@@ -230,8 +237,9 @@ const elevatorData = computed(() => ({
 
 const getRealFloor = (floor: number | null) => {
   if (floor === null) return ''
-  const realFloor = floor + 1
-  return realFloor
+  // system=1 时 floor 已是显示值，不进行 +1
+  if (Number(liftInfo.value.system) === 1) return floor
+  return floor + 1
 }
 
 // const getRunInfo = (key: string) => {
@@ -420,6 +428,15 @@ const handleClickBtn = (item: any) => {
   }
 
   if (item.type === 'run') {
+    // system=1 时使用 MQTT 实时数据，不调用 getStatus
+    if (Number(liftInfo.value.system) === 1) {
+      uni.showToast({
+        title: '实时数据由 MQTT 推送',
+        icon: 'none',
+        duration: 1500,
+      })
+      return
+    }
     const oldRunInfo = { ...runInfo.value }
     http
       .post('/lift/getStatus', { register_code: liftInfo.value.registerCode })
@@ -449,92 +466,11 @@ const handleClickBtn = (item: any) => {
   }
 }
 
-let client: any = null
-
-const connectToMQTT = () => {
-  const clientId = 'vue_mqtt_client_' + Math.random().toString(16).substr(2, 8)
-  const username = import.meta.env.VITE_MQTT_USERNAME
-  const password = import.meta.env.VITE_MQTT_PASSWORD
-
-  let host = ''
-  let port = 0
-  let url = ''
-
-  // 微信小程序环境
-  // #ifdef MP-WEIXIN
-  url = 'wxs://sharemarttech.com:8084/mqtt' // ✅ 使用完整地址，符合 wx-mqtt 要求
-  // #endif
-
-  // H5环境
-  // #ifdef H5
-  const h5Url = new URL(import.meta.env.VITE_MQTT_URL)
-  host = h5Url.hostname
-  port = h5Url.port ? parseInt(h5Url.port) : h5Url.protocol === 'wss:' ? 443 : 80
-  url = `${h5Url.protocol}//${host}:${port}/mqtt` // 添加H5的完整连接URL
-  // #endif
-
-  // 创建MQTT客户端
-  client = createMqttClient({
-    ...(url ? { url } : { host, port }),
-    clientId,
-    username,
-    password,
-    protocol: 'wss', // 明确指定协议为wss
-    rejectUnauthorized: false, // 如果需要忽略证书验证
-  })
-
-  const topic = `status/${liftInfo.value.registerCode}`
-
-  // 监听连接事件并订阅主题
-  client.on('connect', () => {
-    console.log('[MQTT] ✅ 已连接服务器')
-    client.subscribe(topic, (err) => {
-      if (err) {
-        console.error('[MQTT] ❌ 订阅失败', err)
-      } else {
-        console.log('[MQTT] 📥 已订阅主题:', topic)
-      }
-    })
-  })
-
-  client.on('message', (topic, message) => {
-    try {
-      const newData = JSON.parse(message.toString())
-      // 遍历新数据，若值不为空则更新，否则保持原值
-      for (const key in newData) {
-        // 修改此处，使用 Object.prototype.hasOwnProperty.call
-        if (
-          Object.prototype.hasOwnProperty.call(newData, key) &&
-          newData[key] !== null &&
-          newData[key] !== undefined
-        ) {
-          runInfo.value[key] = newData[key]
-        }
-      }
-      console.log(`[MQTT] 📩 接收到消息：${topic} - ${message.toString()}`)
-      console.log('[MQTT] 更新后的 runInfo 值:', runInfo.value)
-      console.log('floorStart:', runInfo.value.floorStart)
-    } catch (error) {
-      console.error('[MQTT] ❌ 解析消息失败:', error)
-    }
-  })
-
-  client.on('close', () => {
-    console.warn('[MQTT] ⚠️ 连接已关闭（可能是异常断开）')
-  })
-
-  client.on('offline', () => {
-    console.warn('[MQTT] ⚠️ 客户端处于离线状态')
-  })
-
-  client.on('error', (err) => {
-    console.error('[MQTT] ❌ 连接出现错误:', err)
-  })
-
-  client.on('end', () => {
-    console.log('[MQTT] ⛔ 连接已结束')
-  })
-}
+const { connect: connectToMQTT, disconnect: disconnectMQTT } = useLiftMqttSync({
+  liftInfo,
+  runInfo,
+  floorMapList,
+})
 
 onLoad((options) => {
   const elevatorId = options.elevatorId
@@ -545,34 +481,38 @@ onLoad((options) => {
       postGetLiftFloor({ id: elevatorId, ele_unmber: liftInfo.value.elevatorNumber }).then(
         (result) => {
           floorList.value = result.list.map((item) => item.actualFloor)
+          floorMapList.value = result.list || []
           connectToMQTT()
         },
       )
 
-      http
-        .post('/lift/getStatus', { register_code: liftInfo.value.registerCode })
-        .then((res) => {
-          console.log('历史运行记录 =>', res)
+      // system=1 时使用 MQTT 实时数据，不调用 getStatus
+      if (Number(liftInfo.value.system) !== 1) {
+        http
+          .post('/lift/getStatus', { register_code: liftInfo.value.registerCode })
+          .then((res) => {
+            console.log('历史运行记录 =>', res)
 
-          if (res && Object.keys(res).length > 0) {
-            runInfo.value = res
-          } else {
-            runInfo.value = runInfoData // 使用默认值清空旧数据
+            if (res && Object.keys(res).length > 0) {
+              runInfo.value = res
+            } else {
+              runInfo.value = runInfoData // 使用默认值清空旧数据
+              uni.showToast({
+                title: '暂无运行数据',
+                icon: 'none',
+                duration: 2000,
+              })
+            }
+          })
+          .catch((error) => {
+            console.error('获取运行信息失败', error)
             uni.showToast({
-              title: '暂无运行数据',
+              title: '请求失败',
               icon: 'none',
               duration: 2000,
             })
-          }
-        })
-        .catch((error) => {
-          console.error('获取运行信息失败', error)
-          uni.showToast({
-            title: '请求失败',
-            icon: 'none',
-            duration: 2000,
           })
-        })
+      }
     })
     .catch((err) => {
       console.log('postLiftOneInfo err:>> ', err)
@@ -580,9 +520,7 @@ onLoad((options) => {
 })
 
 onHide(() => {
-  if (client) {
-    client.end()
-  }
+  disconnectMQTT()
 })
 
 const changeDirection = ref('')
@@ -730,29 +668,31 @@ $rpx-60: px2rpx(60);
     // }
     .header {
       @extend %flex-center;
-      justify-content: space-between;
       align-items: center; // 垂直居中
+      justify-content: space-between;
       background: #faf0e6;
       .custom-view-button {
         // 自定义宽度，实现长方形效果
         width: 100rpx;
         // 自定义高度
         height: 80rpx;
-        // 绿色背景
-        background-color: #07c160;
+        margin-right: 20rpx;
+        // 垂直居中
+        line-height: 70rpx;
         // 文字颜色
         color: white;
         // 文字居中
         text-align: center;
-        // 垂直居中
-        line-height: 70rpx;
-        // 去除圆角，保持长方形
-        border-radius: 0;
-        margin-right: 20rpx;
-        border-radius: 80%;
         // 鼠标指针样式
         cursor: pointer;
-        box-shadow: rgba(0, 0, 0, 0.3) 0px 19px 38px, rgba(0, 0, 0, 0.22) 0px 15px 12px;
+        // 绿色背景
+        background-color: #07c160;
+        // 去除圆角，保持长方形
+        border-radius: 0;
+        border-radius: 80%;
+        box-shadow:
+          rgba(0, 0, 0, 0.3) 0px 19px 38px,
+          rgba(0, 0, 0, 0.22) 0px 15px 12px;
         transition: transform 0.3s ease; // 添加过渡效果，使放大更平滑
 
         &:hover {
@@ -760,24 +700,26 @@ $rpx-60: px2rpx(60);
         }
       }
       .custom-view-button-right {
-        margin-left: 20rpx; // 最后一个按钮去除右边距
         // 自定义宽度，实现长方形效果
         width: 100rpx;
         // 自定义高度
         height: 80rpx;
-        // 绿色背景
-        background-color: #00bbff;
+        margin-left: 20rpx; // 最后一个按钮去除右边距
+        // 垂直居中
+        line-height: 70rpx;
         // 文字颜色
         color: #ffffff;
         // 文字居中
         text-align: center;
-        // 垂直居中
-        line-height: 70rpx;
-        // 去除圆角，保持长方形
-        border-radius: 80%;
         // 鼠标指针样式
         cursor: pointer;
-        box-shadow: rgba(0, 0, 0, 0.3) 0px 19px 38px, rgba(0, 0, 0, 0.22) 0px 15px 12px;
+        // 绿色背景
+        background-color: #00bbff;
+        // 去除圆角，保持长方形
+        border-radius: 80%;
+        box-shadow:
+          rgba(0, 0, 0, 0.3) 0px 19px 38px,
+          rgba(0, 0, 0, 0.22) 0px 15px 12px;
         transition: transform 0.3s ease; // 添加过渡效果，使放大更平滑
 
         &:hover {
