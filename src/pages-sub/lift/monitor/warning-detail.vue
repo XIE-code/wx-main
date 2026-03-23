@@ -225,7 +225,7 @@ import {
   postFaultFailureList,
   postFaultAnalysis,
   postFaultAnalysisTemplate,
-} from '@/service/fault/fault' // 故障部件列表API、故障故障列表API、故障分析API
+} from '@/pages-sub/service/fault/fault' // 故障部件列表API、故障故障列表API、故障分析API
 
 // 生成唯一页面标识，用于避免canvas ID重复
 const IndexPage = Date.now()

@@ -1,4 +1,3 @@
-// utils/mqttClient.ts
 import mqtt from 'wx-mqtt'
 
 export function createMqttClient({ host, port, url, clientId, username, password }) {
@@ -11,7 +10,6 @@ export function createMqttClient({ host, port, url, clientId, username, password
     keepalive: 60,
   }
 
-  // 小程序使用完整 url，其他使用 host+port
   const client = url
     ? mqtt.connect(url, connectOptions)
     : mqtt.connect({ protocol: 'wss', host, port, ...connectOptions })

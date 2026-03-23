@@ -105,7 +105,7 @@ import { postKnowledgeCategoryList } from '@/pages-sub/service/knowledge/knowled
 import type { IKnowledgeCategoryListResponse } from '@/pages-sub/service/knowledge/type'
 /* utils */
 import { getServerImg, px2rpx, handleLoadImgError } from '@/utils/tools'
-import { makePy } from '@/utils/pinyin'
+import { makePy } from './pinyin'
 /* constant */
 import { COLOR_SECONDARY } from '@/common/constant'
 import { indexPage, knowledgeCategoryPage } from '@/common/pages'

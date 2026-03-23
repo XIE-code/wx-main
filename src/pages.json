@@ -236,10 +236,6 @@
           }
         },
         {
-          "path": "lift/monitor/elevatorComponent",
-          "type": "page"
-        },
-        {
           "path": "lift/monitor/feedback",
           "type": "page"
         },
