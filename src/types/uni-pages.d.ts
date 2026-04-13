@@ -11,6 +11,7 @@ interface NavigateToOptions {
        "/pages/personal/personal" |
        "/pages-sub/change-password/change-password" |
        "/pages-sub/maps/maps" |
+       "/pages-sub/maps/staff-live-locations" |
        "/pages-sub/repair/details" |
        "/pages-sub/repair/list" |
        "/pages-sub/shop/shop" |

@@ -613,7 +613,8 @@ const undoProperty = () => {
 }
 
 const qqmapsdk = new QQMapWX({
-  key: 'ND2BZ-7BL3U-6JKV7-GSGY3-QBI57-VHF7R',
+  // QQMap key 从环境变量读取，避免硬编码
+  key: (import.meta.env.VITE_QQMAP_KEY as string) || '',
 })
 
 /* 地理位置 */

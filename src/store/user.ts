@@ -14,7 +14,7 @@ const initState: ILoginResponse = {
   sex: 0, // 性别
   identity: '', // 身份
   headImg: '', // 头像
-  jobs: 0, // 职位
+  jobs: 0, // 账户属性（1：普通用户，2：企业用户）
   roleId: 0, // 角色ID
   role: 0, // 角色
   companyType: 0, // 公司类型

@@ -109,6 +109,14 @@
           }
         },
         {
+          "path": "maps/staff-live-locations",
+          "type": "page",
+          "layout": "default",
+          "style": {
+            "navigationBarTitleText": "维保人员实时位置"
+          }
+        },
+        {
           "path": "repair/details",
           "type": "page",
           "layout": "default",
@@ -234,6 +242,10 @@
           "style": {
             "navigationBarTitleText": "电梯列表"
           }
+        },
+        {
+          "path": "lift/monitor/elevatorComponent",
+          "type": "page"
         },
         {
           "path": "lift/monitor/feedback",

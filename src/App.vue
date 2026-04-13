@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { onLaunch } from '@dcloudio/uni-app'
+import { useMaintainerLocationReporter } from '@/hooks/useMaintainerLocationReporter'
 import { useSystemStore } from './store'
 const useSystem = useSystemStore()
+
+useMaintainerLocationReporter()
 
 onLaunch(() => {
   getTopBarHeight()
