@@ -34,7 +34,7 @@
             @clear="handleClearSearch"
           />
         </view>
-        <view v-if="showEnterpriseStaffLive" class="staff-live-entry" @click="goStaffLiveLocations">
+        <view v-if="showStaffLiveEntry" class="staff-live-entry" @click="goStaffLiveLocations">
           <view class="staff-live-entry-row">
             <view class="staff-live-entry-main">
               <wd-icon name="user" size="20" color="#1976d2" />
@@ -83,7 +83,7 @@
             @clear="handleClearSearch"
           />
         </view>
-        <view v-if="showEnterpriseStaffLive" class="staff-live-entry" @click="goStaffLiveLocations">
+        <view v-if="showStaffLiveEntry" class="staff-live-entry" @click="goStaffLiveLocations">
           <view class="staff-live-entry-row">
             <view class="staff-live-entry-main">
               <wd-icon name="user" size="20" color="#1976d2" />
@@ -98,14 +98,14 @@
     <!-- #endif -->
 
     <!-- 底部面板 -->
-    <view
-      class="bottom-sheet"
-      :style="{ height: panelHeight + 'px' }"
-      @touchend="onTouchEnd"
-      @touchstart.stop.prevent="onTouchStart"
-      @touchmove.stop.prevent="onTouchMove"
-    >
-      <view class="drag-handle"></view>
+    <!-- 拖拽手势只绑在 drag-handle 上：整面板 touchstart.prevent 会冒泡吞掉子元素点击（如导航按钮） -->
+    <view class="bottom-sheet" :style="{ height: panelHeight + 'px' }">
+      <view
+        class="drag-handle"
+        @touchend="onTouchEnd"
+        @touchstart.stop.prevent="onTouchStart"
+        @touchmove.stop.prevent="onTouchMove"
+      ></view>
       <view v-if="filteredLiftList.length === 0 && search" class="no-data">
         <wd-icon name="search" size="48" color="#999" />
         <text class="no-data-text">暂无搜索结果</text>
@@ -128,6 +128,11 @@
           <view class="elevator-card" :class="{ 'active-card': currentIndex === index }">
             <view class="card-header">
               <h1 class="card-title">{{ item.name }}</h1>
+              <view class="card-header-actions">
+                <wd-button type="primary" size="small" plain @click.stop="openLiftNavigation(item)">
+                  导航
+                </wd-button>
+              </view>
             </view>
             <view class="card-body">
               <view class="card-row">
@@ -161,8 +166,18 @@ import { useSystemStore } from '@/store/system'
 const systemStore = useSystemStore()
 const userStore = useUserStore()
 
-/** 企业账户（jobs === 2）显示维保人员实时位置入口 */
-const showEnterpriseStaffLive = computed(() => Number(userStore.userInfo.jobs) === 2)
+/**
+ * 企业账户（jobs === 2），或个人账户（jobs === 1）且在任一分组为维保小组长（level > 1，与报修详情权限一致）
+ * 时显示「维保人员实时位置」入口
+ */
+const showStaffLiveEntry = computed(() => {
+  const jobs = Number(userStore.userInfo.jobs)
+  if (jobs === 2) return true
+  if (jobs !== 1) return false
+  const levelList = userStore.userInfo.level
+  if (!Array.isArray(levelList) || levelList.length === 0) return false
+  return levelList.some((item: { level?: number }) => Number(item?.level) > 1)
+})
 
 function goStaffLiveLocations() {
   uni.navigateTo({ url: '/pages-sub/maps/staff-live-locations' })
@@ -357,6 +372,27 @@ function handleCardClick(item: any, idx: number) {
   focusOn(item)
 }
 
+/** 调起系统/微信地图，用户可在地图内选择导航至该电梯（坐标为 gcj02，与 getLocation 一致） */
+function openLiftNavigation(item: LiftMapItem) {
+  const lat = Number(item.latitude)
+  const lng = Number(item.longitude)
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+    uni.showToast({ title: '暂无位置信息', icon: 'none' })
+    return
+  }
+  uni.openLocation({
+    latitude: lat,
+    longitude: lng,
+    name: String(item.name ?? '电梯位置'),
+    address: String(item.address ?? ''),
+    scale: 16,
+    fail(err) {
+      console.error('openLocation', err)
+      uni.showToast({ title: '无法打开地图', icon: 'none' })
+    },
+  })
+}
+
 // swiper 滑动切换 -> 聚焦地图
 function onSwiperChange(e: any) {
   currentIndex.value = e.detail.current
@@ -546,10 +582,13 @@ function handleClickBack() {
 }
 
 .drag-handle {
+  box-sizing: content-box;
   width: 60px;
   height: 6px;
-  margin: 8px auto;
-  background: #ccc;
+  padding: 12px 24px; /* 扩大可拖区域，手势已从整面板收束到此处 */
+  margin: 0 auto;
+  background-color: #ccc;
+  background-clip: content-box;
   border-radius: 3px;
 }
 
@@ -583,13 +622,33 @@ function handleClickBack() {
   }
 
   .card-header {
+    display: flex;
+    flex-direction: row;
+    gap: 12px;
+    align-items: flex-start;
+    justify-content: space-between;
     padding-bottom: 10px;
     margin-bottom: 16px;
     border-bottom: 1px solid #eee;
+
     .card-title {
+      display: -webkit-box;
+      flex: 1;
+      min-width: 0;
+      margin: 0;
+      overflow: hidden;
       font-size: 18px;
       font-weight: 600;
+      line-height: 1.35;
       color: #333;
+      text-overflow: ellipsis;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+    }
+
+    .card-header-actions {
+      flex-shrink: 0;
+      padding-top: 2px;
     }
   }
 

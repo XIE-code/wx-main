@@ -15,29 +15,45 @@
 </template>
 
 <script setup lang="ts">
+import { computed, ref, watch } from 'vue'
 /* store */
 import { useSystemStore } from '@/store/system'
+import { useUserStore } from '@/store'
+import { isPropertySafetyOfficer } from '@/common/company-type'
 /* svg */
 import { tabbarStatic } from '@/common/static'
-import { indexPage, maintenancePage, personalPage, forewarningPage } from '@/common/pages'
-import { ref, watch } from 'vue'
+import {
+  indexPage,
+  maintenancePage,
+  personalPage,
+  forewarningPage,
+  safetyIndexPage,
+  safetyTodoPage,
+} from '@/common/pages'
+
+interface TabBarItem {
+  idx: number
+  svg: string
+  selectSvg: string
+  path: string
+  text: string
+  useRedirect?: boolean
+}
 
 const systemStore = useSystemStore()
+const userStore = useUserStore()
 
 const tabBarIdx = ref(systemStore.getTabBarIdx())
 
-// 监听 systemStore 中 tabBarIdx 的变化，立即执行回调
 watch(
   () => systemStore.getTabBarIdx(),
   (newIdx) => {
     tabBarIdx.value = newIdx
-    console.log('tabBarIdx :>> ', tabBarIdx.value)
   },
   { immediate: true },
 )
 
-const tabBars = [
-  // 示例数据
+const maintainerTabs: TabBarItem[] = [
   {
     idx: 0,
     svg: tabbarStatic.home,
@@ -59,7 +75,6 @@ const tabBars = [
     path: forewarningPage,
     text: '急修',
   },
-
   {
     idx: 3,
     svg: tabbarStatic.personal,
@@ -69,12 +84,42 @@ const tabBars = [
   },
 ]
 
-// 定义方法
-const handleChangeItem = (item: { path: string; idx?: number }) => {
+const safetyTabs: TabBarItem[] = [
+  {
+    idx: 0,
+    svg: tabbarStatic.home,
+    selectSvg: tabbarStatic.homeSelect,
+    path: safetyIndexPage,
+    text: '首页',
+  },
+  {
+    idx: 1,
+    svg: tabbarStatic.maintenance,
+    selectSvg: tabbarStatic.maintenanceSelect,
+    path: safetyTodoPage,
+    text: '待办',
+    useRedirect: true,
+  },
+  {
+    idx: 2,
+    svg: tabbarStatic.personal,
+    selectSvg: tabbarStatic.personalSelect,
+    path: personalPage,
+    text: '我的',
+  },
+]
+
+const tabBars = computed(() =>
+  isPropertySafetyOfficer(userStore.userInfo.companyType) ? safetyTabs : maintainerTabs,
+)
+
+const handleChangeItem = (item: TabBarItem) => {
   systemStore.setTabBarIdx(item.idx)
-  uni.switchTab({
-    url: item.path,
-  })
+  if (item.useRedirect) {
+    uni.redirectTo({ url: item.path })
+  } else {
+    uni.switchTab({ url: item.path })
+  }
 }
 </script>
 

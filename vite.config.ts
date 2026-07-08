@@ -124,9 +124,9 @@ export default ({ command, mode }) => {
         ],
       },
     },
-optimizeDeps: {
-  exclude: ['@dcloudio/uni-h5'], // ⛔ 临时修复 "Audio" 导出错误
-},
+    optimizeDeps: {
+      exclude: ['@dcloudio/uni-h5'], // ⛔ 临时修复 "Audio" 导出错误
+    },
 
     resolve: {
       alias: {

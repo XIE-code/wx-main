@@ -66,7 +66,8 @@ const applicationReason = ref('')
 const fileList = ref<any[]>([]) // wd-upload 选中的文件
 const serverUrl = ref<string>('') // 上传成功后的单个 URL 字符串
 
-const uploadAction = 'https://sharemarttech.com/api/maint/img_upload'
+// const uploadAction = 'https://sharemarttech.com/api/maint/img_upload'
+const uploadAction = 'http://test.sharemart.local/api/maint/img_upload'
 
 // 选择文件时更新 fileList
 function handleChange(e) {
@@ -86,7 +87,7 @@ async function uploadSingleImage(file: any): Promise<string> {
   console.log('开始上传文件', file, 'uploadAction=', uploadAction)
   return new Promise((resolve, reject) => {
     const filePath = file.tempFilePath || file.path || file.url
-    if (!filePath) return reject('没有可上传的文件路径')
+    if (!filePath) return reject(new Error('没有可上传的文件路径'))
 
     uni.uploadFile({
       url: uploadAction,
@@ -99,9 +100,9 @@ async function uploadSingleImage(file: any): Promise<string> {
           const parsed = JSON.parse(res.data)
           const imgUrl = parsed?.data?.imgUrl || parsed?.data || parsed
           if (imgUrl) resolve(imgUrl)
-          else reject('后端返回格式不对：没有 imgUrl')
+          else reject(new Error('后端返回格式不对：没有 imgUrl'))
         } catch (e) {
-          reject('解析返回值失败: ' + e.message)
+          reject(new Error('解析返回值失败: ' + e.message))
         }
       },
       fail: (err) => {
@@ -178,18 +179,18 @@ $rpx-120: px2rpx(120);
 
 .navigation {
   display: flex;
-  align-items: center;
   gap: $rpx-16;
+  align-items: center;
   justify-content: flex-start;
   height: $rpx-24;
   padding: 0 $rpx-24;
   background: $color-secondary;
 
   .title {
-    font-size: px2rpx(18);
     display: flex;
     align-items: center;
     justify-content: center;
+    font-size: px2rpx(18);
     line-height: $rpx-28;
     color: #fff;
   }
@@ -214,26 +215,26 @@ $rpx-120: px2rpx(120);
   }
 
   .label {
+    margin-bottom: $rpx-8;
     font-size: px2rpx(14);
     color: #333;
-    margin-bottom: $rpx-8;
   }
 
   .submit-btn {
     width: 100%;
     padding: $rpx-16;
-    background: #07c160;
-    text-align: center;
-    border-radius: $rpx-8;
-    color: #fff;
     font-size: px2rpx(16);
+    color: #fff;
+    text-align: center;
     cursor: pointer;
+    background: #07c160;
+    border-radius: $rpx-8;
   }
 }
 .textarea-bordered {
-  border: 1rpx solid #dcdfe6; /* 灰色边框 */
-  border-radius: 4rpx;
   padding: 6rpx;
   background-color: #fff; /* 可选，让背景更明显 */
+  border: 1rpx solid #dcdfe6; /* 灰色边框 */
+  border-radius: 4rpx;
 }
 </style>

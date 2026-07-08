@@ -3,6 +3,7 @@ import { svgStatic } from '@/common/static'
 
 /* page */
 import { liftListPage, changePasswordPage, repairListPage } from '@/common/pages'
+import { isPropertySafetyOfficer } from '@/common/company-type'
 
 export interface IRouterItem {
   icon: string // 图标
@@ -11,8 +12,7 @@ export interface IRouterItem {
   path: string // 路由
 }
 
-/* 路由跳转信息 */
-export const routerListInfo = [
+const baseRouterList: IRouterItem[] = [
   {
     icon: svgStatic.myNews,
     label: '我的消息',
@@ -26,7 +26,6 @@ export const routerListInfo = [
     path: '',
   },
   {
-    // icon: svgStatic.repair,
     icon: '../../static/grid/repair.svg',
     label: '电梯维修单',
     value: '',
@@ -36,7 +35,7 @@ export const routerListInfo = [
     icon: svgStatic.archive,
     label: '档案资料',
     value: '',
-    path: liftListPage,
+    path: liftListPage + '?flag=file',
   },
   {
     icon: svgStatic.changePassword,
@@ -45,6 +44,17 @@ export const routerListInfo = [
     path: changePasswordPage,
   },
 ]
+
+/** 按角色过滤个人中心菜单 */
+export function getRouterListByRole(companyType: number): IRouterItem[] {
+  if (isPropertySafetyOfficer(companyType)) {
+    return baseRouterList.filter((item) => item.label !== '电梯维修单')
+  }
+  return baseRouterList
+}
+
+/* 路由跳转信息（维保员默认） */
+export const routerListInfo = baseRouterList
 
 /* 暂时隐藏的电梯数据 */
 export const elevatorListInfo = [

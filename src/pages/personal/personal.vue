@@ -69,8 +69,9 @@ import { useSystemStore, useUserStore } from '@/store/index'
 import { getServerImg } from '@/utils/tools'
 /* static */
 import { svgStatic } from '@/common/static'
-import { IRouterItem, routerListInfo } from './personal-info'
+import { IRouterItem, getRouterListByRole } from './personal-info'
 import { loginPage } from '@/common/pages'
+import { isPropertySafetyOfficer } from '@/common/company-type'
 defineOptions({
   name: 'personal',
 })
@@ -78,7 +79,7 @@ defineOptions({
 const userStore = useUserStore()
 const userInfo = reactive(userStore.getUserInfo())
 
-const routerList = reactive<IRouterItem[]>(routerListInfo)
+const routerList = reactive<IRouterItem[]>(getRouterListByRole(userStore.userInfo.companyType))
 const elevatorList = reactive([])
 
 const systemStore = useSystemStore()
@@ -108,6 +109,11 @@ onLoad(() => {
   if (process.env.UNI_PLATFORM === 'h5') {
     uni.hideTabBar()
   }
+})
+
+onShow(() => {
+  const idx = isPropertySafetyOfficer(userStore.userInfo.companyType) ? 2 : 3
+  systemStore.setTabBarIdx(idx)
 })
 </script>
 
@@ -279,9 +285,6 @@ $color-bg-gold-50: rgba(255, 176, 23, 0.5);
         font-weight: 600;
         line-height: $rpx-32;
         color: $color-gray-90;
-      }
-
-      .wd-cell__arrow-right {
       }
     }
   }

@@ -22,3 +22,13 @@ export const liftFilePage = '/pages-sub/lift/file/file' // 电梯档案
 
 export const signInPage = '/pages-sub/sign-in/sign-in' // 签到打卡
 export const mapsPage = '/pages-sub/maps/maps' // 地图
+
+export const safetyIndexPage = '/pages/safety-index/index' // 安全员首页
+export const safetyTodoPage = '/pages/safety-todo/todo' // 安全员待办
+export const safetyDailyControlPage = '/pages-sub/safety/daily-control/list' // 日管控列表
+export const safetyDailyControlDetailPage = '/pages-sub/safety/daily-control/detail' // 日管控详情
+export const safetyWeeklyInspectionPage = '/pages-sub/safety/weekly-inspection/list' // 周排查列表
+export const safetyWeeklyInspectionCreatePage = '/pages-sub/safety/weekly-inspection/create' // 新建周排查
+export const safetyWeeklyInspectionDetailPage = '/pages-sub/safety/weekly-inspection/detail' // 周排查详情
+export const safetyMonthlySchedulePage = '/pages-sub/safety/monthly-schedule/list' // 月调度列表
+export const safetyMonthlyScheduleDetailPage = '/pages-sub/safety/monthly-schedule/detail' // 月调度详情

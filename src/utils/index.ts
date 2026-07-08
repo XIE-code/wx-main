@@ -149,6 +149,12 @@ export const getEnvBaseUrl = () => {
   return baseUrl
 }
 
+/** 获取服务器域名（不含 /api 路径），用于拼接 uploads 等静态资源 */
+export const getServerOriginUrl = () => {
+  const baseUrl = getEnvBaseUrl().replace(/\/$/, '')
+  return baseUrl.replace(/\/api$/, '')
+}
+
 /**
  * 根据微信小程序当前环境，判断应该获取的UPLOAD_BASEURL
  */

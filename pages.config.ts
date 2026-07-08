@@ -51,6 +51,12 @@ export default defineUniPages({
         pagePath: 'pages/personal/personal',
         text: '我的',
       },
+      {
+        iconPath: 'static/tabbar/home.png',
+        selectedIconPath: 'static/tabbar/home-select.png',
+        pagePath: 'pages/safety-index/index',
+        text: '首页',
+      },
     ],
   },
 })

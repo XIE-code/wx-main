@@ -33,6 +33,8 @@ export interface IMaintenanceDetailParams {
 
 /* 电梯信息 */
 export interface IElevatorInfo {
+  /** 电梯主键 ID（接口 ele 字段，用于监控、校准等） */
+  elevatorId?: number
   elevatorNumber: number // 电梯编码
   name: string // 电梯名称
   villageName: string // 小区名称
@@ -41,6 +43,10 @@ export interface IElevatorInfo {
   address: string // 地址
   varietyType: string // 电梯类型
   companyId: number // 维保公司ID
+  /** maint_one 等接口可能下发的电梯注册代码（响应经 convertSnakeToCamel） */
+  registerCode?: string
+  /** 出厂编号 */
+  factoryCode?: string
 }
 
 /* 维保状态类型 */
@@ -72,6 +78,12 @@ export interface IMaintenanceBasis {
   maintEndTime: string // 维保完成时间
   isOrders: IsOrdersType // 是否接单 1已接单 0未接单
   isAuthority: IsAuthorityType // 是否有权限
+  /** 电梯注册代码（maint_one register_code） */
+  registerCode?: string
+  /** 出厂编号（maint_one factory_code） */
+  factoryCode?: string
+  /** 后端下发的物业分享签字凭证（若无可由 property_share_ticket 接口拉取） */
+  propertySignToken?: string
 }
 
 /* 维保日志时间 */
@@ -103,6 +115,43 @@ export interface IMaintenanceDetailResponse {
   basis: IMaintenanceBasis // 维保基础信息
   logTime: IMaintenanceLogTime[] // 维保日志时间
   aiProposalCheckList?: IAiProposalCheckItem[]
+}
+
+/* 维保员拉取物业分享签字凭证 */
+export interface IPropertyShareTicketParams {
+  id: number // 维保单 ID
+}
+
+export interface IPropertyShareTicketData {
+  signToken: string
+}
+
+/* 物业通过分享链接提交签字（免登录，依赖 sign_token） */
+export interface IPropertySignatureShareParams {
+  id: number // 维保单 ID
+  sign_token: string
+  image: string // 签名图片 URL（先走 img_upload_share）
+}
+
+/** 分享场景检查物业是否已签字 */
+export interface IPropertySignatureCheckShareParams {
+  id: number // 维保单 ID
+  sign_token?: string // 未签字时必填；已签字可不传
+}
+
+export interface IPropertySignatureCheckShareData {
+  id: number
+  title: string
+  type: string
+  image: string // 签名 URL，未签名为空
+  signed: boolean
+}
+
+/* 电梯定位校准（上传当前经纬度更新电梯坐标） */
+export interface ICalibrateAddressParams {
+  elevator_id: number
+  longitude?: number
+  latitude?: number
 }
 
 /* 维保签到请求参数 */
@@ -184,8 +233,8 @@ export interface IMaintenanceFaultResponse {
 /** 请求参数接口 */
 export interface ILiftWarningFeedbackParams {
   trouble_id: number
-  status: number //反馈状态:0未反馈，1正常，2修复后正常，
-  remark?: string //反馈备注，反馈状态为异常时必填
+  status: number // 反馈状态:0未反馈，1正常，2修复后正常，
+  remark?: string // 反馈备注，反馈状态为异常时必填
 }
 
 /** 响应数据接口（通用结构） */

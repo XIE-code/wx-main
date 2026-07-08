@@ -47,6 +47,12 @@
         "selectedIconPath": "static/tabbar/personal-select.png",
         "pagePath": "pages/personal/personal",
         "text": "我的"
+      },
+      {
+        "iconPath": "static/tabbar/home.png",
+        "selectedIconPath": "static/tabbar/home-select.png",
+        "pagePath": "pages/safety-index/index",
+        "text": "首页"
       }
     ]
   },
@@ -86,6 +92,21 @@
       "type": "page",
       "style": {
         "navigationBarTitleText": "我的"
+      }
+    },
+    {
+      "path": "pages/safety-index/index",
+      "type": "page",
+      "style": {
+        "navigationBarTitleText": "首页"
+      }
+    },
+    {
+      "path": "pages/safety-todo/todo",
+      "type": "page",
+      "style": {
+        "navigationBarTitleText": "待办",
+        "enablePullDownRefresh": true
       }
     }
   ],
@@ -145,6 +166,15 @@
           "type": "page",
           "style": {
             "navigationBarTitleText": "预警详情"
+          }
+        },
+        {
+          "path": "sign-in/property-sign-share",
+          "type": "page",
+          "layout": "default",
+          "style": {
+            "navigationBarTitleText": "保养签名确认",
+            "navigationStyle": "default"
           }
         },
         {
@@ -279,6 +309,62 @@
           "type": "page",
           "style": {
             "navigationBarTitleText": "预警详情"
+          }
+        },
+        {
+          "path": "safety/daily-control/detail",
+          "type": "page",
+          "layout": "default",
+          "style": {
+            "navigationBarTitleText": "日管控填报"
+          }
+        },
+        {
+          "path": "safety/daily-control/list",
+          "type": "page",
+          "layout": "default",
+          "style": {
+            "navigationBarTitleText": "日管控"
+          }
+        },
+        {
+          "path": "safety/monthly-schedule/detail",
+          "type": "page",
+          "layout": "default",
+          "style": {
+            "navigationBarTitleText": "月调度详情"
+          }
+        },
+        {
+          "path": "safety/monthly-schedule/list",
+          "type": "page",
+          "layout": "default",
+          "style": {
+            "navigationBarTitleText": "月调度"
+          }
+        },
+        {
+          "path": "safety/weekly-inspection/create",
+          "type": "page",
+          "layout": "default",
+          "style": {
+            "navigationBarTitleText": "新建周排查"
+          }
+        },
+        {
+          "path": "safety/weekly-inspection/detail",
+          "type": "page",
+          "layout": "default",
+          "style": {
+            "navigationBarTitleText": "周排查详情"
+          }
+        },
+        {
+          "path": "safety/weekly-inspection/list",
+          "type": "page",
+          "layout": "default",
+          "style": {
+            "navigationBarTitleText": "周排查"
           }
         }
       ]

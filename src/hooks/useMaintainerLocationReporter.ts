@@ -1,14 +1,20 @@
 import { watch } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { useUserStore } from '@/store'
+import { isPropertySafetyOfficer } from '@/common/company-type'
 import { reportMaintainerLocationOnce } from '@/utils/maintainer-location-report'
 
-/** 每 15 分钟上报一次维保人员实时经纬度 */
-const INTERVAL_MS = 15 * 60 * 1000
+/** 每 2 分钟上报一次维保人员实时经纬度 */
+const INTERVAL_MS = 2 * 60 * 1000
 
 export function useMaintainerLocationReporter() {
   const userStore = useUserStore()
   let timer: ReturnType<typeof setInterval> | null = null
+
+  const shouldReport = () => {
+    const { token, userId, companyType } = userStore.userInfo
+    return Boolean(token && userId && !isPropertySafetyOfficer(companyType))
+  }
 
   const stop = () => {
     if (timer != null) {
@@ -19,9 +25,9 @@ export function useMaintainerLocationReporter() {
 
   const startInterval = () => {
     stop()
-    const { token, userId } = userStore.userInfo
-    if (!token || !userId) return
+    if (!shouldReport()) return
 
+    const { userId } = userStore.userInfo
     timer = setInterval(() => {
       reportMaintainerLocationOnce(userId).catch(() => {})
     }, INTERVAL_MS)
@@ -29,18 +35,20 @@ export function useMaintainerLocationReporter() {
 
   /** 进入小程序 / 从后台回到前台时立即上报一次 */
   onShow(() => {
-    const { token, userId } = userStore.userInfo
-    if (token && userId) {
-      reportMaintainerLocationOnce(userId).catch(() => {})
-    }
+    if (!shouldReport()) return
+    reportMaintainerLocationOnce(userStore.userInfo.userId).catch(() => {})
   })
 
   watch(
-    () => [userStore.userInfo.token, userStore.userInfo.userId] as const,
+    () =>
+      [
+        userStore.userInfo.token,
+        userStore.userInfo.userId,
+        userStore.userInfo.companyType,
+      ] as const,
     ([token, userId], prev) => {
-      if (token && userId) {
+      if (token && userId && !isPropertySafetyOfficer(userStore.userInfo.companyType)) {
         startInterval()
-        // 冷启动由 onShow 上报；此处仅处理会话中途登录
         if (Array.isArray(prev) && (!prev[0] || !prev[1])) {
           reportMaintainerLocationOnce(userId).catch(() => {})
         }

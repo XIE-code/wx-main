@@ -16,9 +16,18 @@ export const maintenanceMaintInfoApi = '/maint/maint_info' // 电梯维保记录
 export const maintenanceDetailApi = '/maint/maint_one' // 维保计划详情
 export const maintenanceImgUploadApi = '/maint/img_upload' // 图片上传接口
 export const maintenanceSignatureApi = '/maint/signature' // 维保订单签字
+/** 维保员获取「物业分享签字」一次性凭证（需登录） */
+export const maintenancePropertyShareTicketApi = '/maint/property_share_ticket'
+/** 物业免登录上传签字图片，请求头携带 share-token: {sign_token} */
+export const maintenanceImgUploadShareApi = '/MaintShare/img_upload_share'
+/** 物业免登录提交签字（body 含 id、sign_token、image 图片 URL） */
+export const maintenanceSignatureShareApi = '/MaintShare/signature_share'
+/** 分享场景判断是否已物业签字 */
+export const maintenanceSignatureCheckShareApi = '/MaintShare/signature_check_share'
 export const maintenanceListApi = '/maint/main_order' // 维保工单列表
 export const maintenanceFaultListApi = '/maint/fault_order' // 维保工单列表
 export const maintenanceSignInApi = '/maint/sign_in' // 维保签到
+export const maintenanceCalibrateAddressApi = '/maint/calibrate_address' // 电梯经纬度校准（当前定位上传）
 export const maintainerLocationApi = '/maintainerLocation' // 维保人员实时位置上报
 export const maintainerListApi = '/maintainerLocation/maintainer_list' // 维保人员列表（企业端）
 export const maintainerRealtimeLocationsApi = '/maintainerLocation/realtime_locations' // 每人最新一条实时定位
@@ -41,3 +50,26 @@ export const faultListApi = '/manualAnalyze/components' // 故障部件列表
 export const faultFailureListApi = '/manualAnalyze/causes' // 故障部件故障列表
 export const faultAnalysisApi = '/manualAnalyze/saveAnalyze' // 提交故障分析
 export const faultAnalysisTemplateApi = '/manualAnalyze/analyze' // 匹配故障分析模板
+
+/** 物业安全员 - 日管控看板 */
+export const safetyDailyDashboardApi = '/safety/getDailyDashboard'
+/** 物业安全员 - 获取日管控清单 */
+export const safetyActiveChecklistApi = '/safety/getActiveChecklist'
+/** 物业安全员 - 保存日检草稿 */
+export const safetySaveDailyApi = '/safety/saveDaily'
+/** 物业安全员 - 提交日检记录 */
+export const safetySubmitDailyApi = '/safety/submitDaily'
+/** 物业安全员 - 日检记录详情 */
+export const safetyGetDailyDetailApi = '/safety/getDailyDetail'
+/** 物业安全员 - 周排查列表 */
+export const safetyWeeklyInspectionListApi = '/safetyWeekly/getList'
+/** 物业安全员 - 新建周排查草稿 */
+export const safetyWeeklyInspectionCreateDraftApi = '/safetyWeekly/createDraft'
+export const safetyWeeklyInspectionDetailApi = '/safety/weekly_inspection_detail'
+export const safetyWeeklyInspectionSubmitApi = '/safety/weekly_inspection_submit'
+/** 物业安全员 - 月调度 */
+export const safetyMonthlyScheduleListApi = '/safety/monthly_schedule_list'
+export const safetyMonthlyScheduleDetailApi = '/safety/monthly_schedule_detail'
+export const safetyMonthlyScheduleSubmitApi = '/safety/monthly_schedule_submit'
+/** 物业安全员 - 待办汇总（可选，无则前端聚合三个 list） */
+export const safetyTodoListApi = '/safety/todo_list'

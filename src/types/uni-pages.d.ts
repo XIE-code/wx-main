@@ -9,6 +9,8 @@ interface NavigateToOptions {
        "/pages/forewarning/forewarning" |
        "/pages/maintenance/maintenance" |
        "/pages/personal/personal" |
+       "/pages/safety-index/index" |
+       "/pages/safety-todo/todo" |
        "/pages-sub/change-password/change-password" |
        "/pages-sub/maps/maps" |
        "/pages-sub/maps/staff-live-locations" |
@@ -16,6 +18,7 @@ interface NavigateToOptions {
        "/pages-sub/repair/list" |
        "/pages-sub/shop/shop" |
        "/pages-sub/sign-in/fault-information" |
+       "/pages-sub/sign-in/property-sign-share" |
        "/pages-sub/sign-in/sign-in" |
        "/pages-sub/sign-in-forewarning/sign-in-forewarning" |
        "/pages-sub/knowledge/category/category" |
@@ -33,12 +36,19 @@ interface NavigateToOptions {
        "/pages-sub/lift/monitor/monitor copy" |
        "/pages-sub/lift/monitor/monitor" |
        "/pages-sub/lift/monitor/warning-detail copy" |
-       "/pages-sub/lift/monitor/warning-detail";
+       "/pages-sub/lift/monitor/warning-detail" |
+       "/pages-sub/safety/daily-control/detail" |
+       "/pages-sub/safety/daily-control/list" |
+       "/pages-sub/safety/monthly-schedule/detail" |
+       "/pages-sub/safety/monthly-schedule/list" |
+       "/pages-sub/safety/weekly-inspection/create" |
+       "/pages-sub/safety/weekly-inspection/detail" |
+       "/pages-sub/safety/weekly-inspection/list";
 }
 interface RedirectToOptions extends NavigateToOptions {}
 
 interface SwitchTabOptions {
-  url: "/pages/index/index" | "/pages/maintenance/maintenance" | "/pages/forewarning/forewarning" | "/pages/personal/personal"
+  url: "/pages/index/index" | "/pages/maintenance/maintenance" | "/pages/forewarning/forewarning" | "/pages/personal/personal" | "/pages/safety-index/index"
 }
 
 type ReLaunchOptions = NavigateToOptions | SwitchTabOptions;

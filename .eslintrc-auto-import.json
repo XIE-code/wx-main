@@ -97,6 +97,7 @@
     "useId": true,
     "useModel": true,
     "useTemplateRef": true,
-    "useMaintainerLocationReporter": true
+    "useMaintainerLocationReporter": true,
+    "useUserRole": true
   }
 }

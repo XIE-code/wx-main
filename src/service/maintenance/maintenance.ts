@@ -4,6 +4,10 @@ import {
   maintenanceSignInApi,
   maintenanceSignatureApi,
   maintenanceImgUploadApi,
+  maintenanceCalibrateAddressApi,
+  maintenancePropertyShareTicketApi,
+  maintenanceSignatureShareApi,
+  maintenanceSignatureCheckShareApi,
   TodayMaintenanceApi,
   maintenanceFaultInfoApi,
   liftWarningFeedbackApi,
@@ -14,6 +18,12 @@ import {
   IMaintenanceListResponse,
   IMaintenanceDetailParams,
   IMaintenanceDetailResponse,
+  ICalibrateAddressParams,
+  IPropertyShareTicketParams,
+  IPropertyShareTicketData,
+  IPropertySignatureShareParams,
+  IPropertySignatureCheckShareParams,
+  IPropertySignatureCheckShareData,
   IMaintenanceSignInParams,
   IMaintenanceSignInResponse,
   IMaintenanceSignatureParams,
@@ -36,6 +46,11 @@ export const postMaintenanceDetail = (params: IMaintenanceDetailParams) => {
   return http.post<IMaintenanceDetailResponse>(maintenanceDetailApi, params)
 }
 
+/* 电梯定位校准：将当前经纬度同步为电梯坐标 */
+export const postCalibrateElevatorAddress = (params: ICalibrateAddressParams) => {
+  return http.post<unknown>(maintenanceCalibrateAddressApi, params)
+}
+
 /* 维保签到 */
 export const postMaintenanceSignIn = (params: IMaintenanceSignInParams) => {
   return http.post<IMaintenanceSignInResponse>(maintenanceSignInApi, params)
@@ -44,6 +59,21 @@ export const postMaintenanceSignIn = (params: IMaintenanceSignInParams) => {
 /* 维保订单签字 */
 export const postMaintenanceSignature = (params: IMaintenanceSignatureParams) => {
   return http.post<IMaintenanceSignatureResponse>(maintenanceSignatureApi, params)
+}
+
+/** 维保员获取物业分享签字用 sign_token */
+export const postPropertyShareTicket = (params: IPropertyShareTicketParams) => {
+  return http.post<IPropertyShareTicketData>(maintenancePropertyShareTicketApi, params)
+}
+
+/** 物业免登录提交 type=3 签字（后端校验 sign_token） */
+export const postPropertySignatureShare = (params: IPropertySignatureShareParams) => {
+  return http.post<IMaintenanceSignatureResponse>(maintenanceSignatureShareApi, params)
+}
+
+/** 分享场景判断是否已物业签字 */
+export const postPropertySignatureCheckShare = (params: IPropertySignatureCheckShareParams) => {
+  return http.post<IPropertySignatureCheckShareData>(maintenanceSignatureCheckShareApi, params)
 }
 
 /* 今日故障记录统计 */

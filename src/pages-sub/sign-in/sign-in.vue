@@ -24,18 +24,52 @@
     <!-- 内容区域 -->
     <view class="scroll-box">
       <view class="container">
-        <view>电梯地址： {{ liftInfo.address }}</view>
         <view class="link-text" @click="goMonitor">
           电梯名称： {{ liftInfo.name }}
           <text class="link-tip">（点击查看监控）</text>
         </view>
+        <view class="elevator-address-row">
+          <text class="elevator-address-text">电梯地址： {{ elevatorDisplayAddress }}</text>
+          <text
+            class="calibrate-link"
+            :class="{ 'calibrate-link--disabled': calibratingElevatorAddress }"
+            @click="handleCalibrateElevatorAddress"
+          >
+            {{ calibratingElevatorAddress ? '校准中…' : '校准定位' }}
+          </text>
+        </view>
         <view>维保类型： {{ maintenance.maintType }}</view>
         <view>维保状态： {{ getMaintenanceType(maintenance.isMaintain) }}</view>
+        <view>注册代码： {{ maintenance.registerCode ?? liftInfo.registerCode }}</view>
+        <view>出厂编号： {{ maintenance.factoryCode ?? liftInfo.factoryCode }}</view>
+
+        <!-- 已维保且使用单位未签字：在出厂编号下方展示转发入口 -->
+        <view
+          v-if="showPropertySignatureForward && maintenance.isMaintain === 2"
+          class="property-share-block property-share-block--standalone property-share-block--completed"
+        >
+          <text class="property-share-desc">使用单位尚未签字，请将本页「转发给使用单位」。</text>
+          <view class="property-share-actions">
+            <button
+              class="btn-share-property"
+              open-type="share"
+              :disabled="!propertyShareSignToken"
+            >
+              转发给使用单位签字
+            </button>
+            <button class="btn-refresh-share-token" @click.stop="fetchPropertyShareTicket">
+              获取/刷新分享凭证
+            </button>
+          </view>
+          <view v-if="!propertyShareSignToken" class="property-share-hint">
+            需成功获取分享凭证后，「转发给使用单位签字」按钮才可用；若失败请点上方刷新或联系后台配置接口。
+          </view>
+        </view>
 
         <!-- 	维保状态,1：待维保， 2：已维保 ：3：进行中：4：逾期签到   -->
         <!-- <view v-if="maintenance.isMaintain === 3" class="sign-in"> -->
         <view v-if="maintenance.isMaintain === 1" class="sign-in">
-          <!-- <button
+          <button
             hover-class="button-hover"
             @click="handleSignIn"
             class="btn-sign"
@@ -46,15 +80,6 @@
             "
           >
             {{ `${signInDistance <= 500 ? '点击签到' : '距离过远'}` }}
-          </button> -->
-          <button
-            hover-class="button-hover"
-            @click="handleSignIn"
-            class="btn-sign"
-            style="background-color: #87cefa"
-          >
-            <!-- {{ `${signInDistance <= 500 ? '点击签到' : '距离过远'}` }} -->
-            点击签到
           </button>
           <view>当前位置： {{ currentPosition.address }}</view>
           <view style="margin-top: 80rpx">
@@ -162,9 +187,10 @@
             "
           ></maintenance-table>
         </view>
+
         <!-- 	维保状态,1：待维保， 2：已维保 ：3：进行中：4：逾期签到   -->
-        <!-- <view v-else-if="maintenance.isMaintain === 1" class="clock-in"> -->
-        <view v-else-if="maintenance.isMaintain === 3" class="clock-in">
+        <!-- <view v-if="maintenance.isMaintain === 1" class="clock-in"> -->
+        <view v-if="maintenance.isMaintain === 3" class="clock-in">
           <template v-if="isMaintainingTableState === true">
             <maintenance-table
               :id="id"
@@ -267,65 +293,35 @@
               <button class="btn-save" @click="save">保存</button>
             </view> -->
 
-            <!-- 新增物业签名模块 -->
-            <text>物业签名：</text>
             <view
-              class="signature-box"
-              @click.stop="openPropertySignaturePopup"
-              :style="{
-                width: '100%',
-                height: '500rpx',
-                border: isPropertySignatureFocused ? '2px solid #4a90e2' : '2px solid #cccccc',
-                borderRadius: '10rpx',
-                backgroundColor: '#f5f5f5',
-              }"
+              v-if="showPropertySignatureForward && maintenance.isMaintain === 3"
+              class="property-share-block property-share-block--standalone"
             >
-              <!-- <jp-signature ref="propertySignatureRef"></jp-signature> -->
-              <template v-if="propertySignatureImg">
-                <image :src="propertySignatureImg" class="signature-img" mode="aspectFit" />
-              </template>
-              <template v-else>点击此处签名</template>
-            </view>
-            <!-- 物业签名弹窗区域 -->
-            <view v-if="propertyPopupVisible" class="popup-mask">
-              <view class="popup-content">
-                <text class="popup-title">物业签名</text>
-
-                <!-- 物业签名控件区域 -->
-                <JpSignature
-                  ref="propertySignatureRef"
-                  canvasId="propertySignCanvas"
-                  :width="canvasWidth"
-                  :height="canvasHeight"
-                  :lineColor="'#000'"
-                  :lineWidth="4"
-                />
-
-                <!-- 物业操作按钮 -->
-                <view class="popup-actions">
-                  <button @click="cancelPropertySignature" style="width: 200rpx; height: 80rpx">
-                    取消
-                  </button>
-                  <button type="warn" @click="undoProperty" style="width: 200rpx; height: 80rpx">
-                    撤消
-                  </button>
-                  <button
-                    type="primary"
-                    @click="confirmPropertySignature"
-                    style="width: 200rpx; height: 80rpx"
-                  >
-                    确认
-                  </button>
-                </view>
+              <text class="property-share-desc">
+                使用单位签字：请将本页「转发给使用单位」；对方打开链接后在本小程序内签字即可，无需登录维保账号。
+              </text>
+              <button
+                class="btn-share-property"
+                open-type="share"
+                :disabled="!propertyShareSignToken"
+              >
+                转发给使用单位签字
+              </button>
+              <button class="btn-refresh-share-token" @click.stop="fetchPropertyShareTicket">
+                获取/刷新分享凭证
+              </button>
+              <view v-if="!propertyShareSignToken" class="property-share-hint">
+                需成功获取分享凭证后，「转发给使用单位签字」按钮才可用；若失败请点上方刷新或联系后台配置接口。
               </view>
             </view>
-
-            <!-- <view class="signature-btn-list">
-              <button class="btn-clear" @click="clearProperty">清空</button>
-              <button class="btn-reset" @click="undoProperty">撤消</button>
-              <button class="btn-save" @click="saveProperty">保存</button>
-            </view> -->
-
+            <view v-if="propertySignatureDisplayUrl" class="property-signed-block">
+              <text class="property-signed-label">使用单位签字</text>
+              <image
+                :src="propertySignatureDisplayUrl"
+                class="signature-img property-signed-img"
+                mode="aspectFit"
+              />
+            </view>
             <text>备注：(选填)</text>
             <textarea
               name=""
@@ -355,12 +351,15 @@ import { useUserStore } from '@/store'
 /* service */
 import {
   getTodayMaintenance,
+  postCalibrateElevatorAddress,
   postMaintenanceDetail,
   postMaintenanceSignature,
   postMaintenanceSignIn,
+  postPropertyShareTicket,
 } from '@/service/maintenance/maintenance' // getTodayMaintenance: 电梯故障记录统计
 import { IElevatorInfo, IMaintenanceBasis, IAiProposalCheckItem } from '@/service/maintenance/type'
 /* utils */
+import { getEnvBaseUrl } from '@/utils'
 import { isNullOrUndefined, px2rpx, uniShowToast } from '@/utils/tools'
 /* constant */
 import { COLOR_SECONDARY } from '@/common/constant'
@@ -369,47 +368,36 @@ import dayjs from 'dayjs'
 import { maintenanceImgUploadApi } from '@/common/api'
 import { http } from '@/utils/http'
 
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 
-const propertyPopupVisible = ref(false)
-const propertySignatureImg = ref<string>('') // 物业签名图片回显路径
+/** 使用单位分享签字凭证（sign_token），用于生成微信分享路径 */
+const propertyShareSignToken = ref('')
 
-const openPropertySignaturePopup = () => {
-  isPropertySignatureFocused.value = true
-  propertyPopupVisible.value = true
+/** maint_one 的 signature_img_three 是否为空（未签字） */
+function isEmptySignatureUrl(url?: string | null) {
+  if (url == null) return true
+  const s = String(url).trim()
+  return !s || s === 'null' || s === 'undefined'
 }
 
-const cancelPropertySignature = () => {
-  propertyPopupVisible.value = false
-  isPropertySignatureFocused.value = false
-  propertySignatureRef.value?.clear()
-}
+const canForwardPropertySignature = computed(() =>
+  isEmptySignatureUrl(maintenance.value.signatureImgThree),
+)
 
-const confirmPropertySignature = async () => {
-  if (!propertySignatureRef.value) {
-    uniShowToast('签名组件未加载')
-    return
-  }
+/** 已维保或进行中，且使用单位未签字时展示转发入口（已维保在出厂编号下，进行中在提交区） */
+const showPropertySignatureForward = computed(() => {
+  if (!canForwardPropertySignature.value) return false
+  const state = maintenance.value.isMaintain
+  return state === 2 || state === 3
+})
 
-  propertySignatureRef.value.canvasToTempFilePath({
-    success: (res) => {
-      if (res.tempFilePath) {
-        propertySignatureImg.value = res.tempFilePath
-        propertySignatureValue.value = res.tempFilePath
-        propertyPopupVisible.value = false
-        isPropertySignatureFocused.value = false
-        console.log('propertySignatureImg.value :>> ', propertySignatureImg.value)
-
-        uniShowToast('签名保存成功')
-      } else {
-        uniShowToast('签名图片生成失败')
-      }
-    },
-    fail: () => {
-      uniShowToast('保存签名失败')
-    },
-  })
-}
+const propertySignatureDisplayUrl = computed(() => {
+  const raw = maintenance.value.signatureImgThree?.trim()
+  if (!raw || isEmptySignatureUrl(raw)) return ''
+  if (/^https?:\/\//i.test(raw)) return raw
+  const base = getEnvBaseUrl().replace(/\/$/, '')
+  return raw.startsWith('/') ? `${base}${raw}` : `${base}/${raw}`
+})
 
 const popupVisible = ref(false)
 const showTable = ref(true)
@@ -453,6 +441,12 @@ const liftInfo = ref<Partial<IElevatorInfo>>({
   latitude: 0,
 })
 
+/** 由 maint_one 返回的 ele.latitude / ele.longitude 经逆地理编码得到的展示地址 */
+const elevatorDisplayAddress = ref('')
+
+/** 上传当前定位校准电梯坐标进行中 */
+const calibratingElevatorAddress = ref(false)
+
 const maintenance = ref<Partial<IMaintenanceBasis>>({
   maintType: '',
   id: null,
@@ -490,10 +484,6 @@ const isMaintainingTableState = ref(true)
 
 const signatureRef = ref<InstanceType<typeof JpSignature> | null>(null)
 const signatureValue = ref()
-
-const propertySignatureRef = ref<InstanceType<typeof JpSignature> | null>(null)
-const propertySignatureValue = ref()
-const isPropertySignatureFocused = ref(false)
 
 const remark = ref('')
 
@@ -568,50 +558,6 @@ const undo = () => {
   }
 }
 
-// 保存物业签名
-const saveProperty = async () => {
-  if (!propertySignatureRef.value) {
-    uniShowToast('签名组件未加载')
-    return Promise.reject(new Error('签名组件未加载'))
-  }
-
-  return new Promise((resolve, reject) => {
-    propertySignatureRef.value?.canvasToTempFilePath({
-      success: (res) => {
-        if (!res.tempFilePath) {
-          uniShowToast('生成签名失败')
-          reject(new Error('生成签名失败'))
-          return
-        }
-        propertySignatureValue.value = res.tempFilePath
-        uniShowToast('签名已保存')
-        resolve(res)
-      },
-      fail: (err) => {
-        uniShowToast('保存签名失败')
-        reject(err)
-      },
-    })
-  }).finally(() => {
-    isPropertySignatureFocused.value = false
-  })
-}
-
-// 清空物业签名
-const clearProperty = () => {
-  if (propertySignatureRef.value) {
-    propertySignatureRef.value.clear()
-    isPropertySignatureFocused.value = false
-  }
-}
-
-// 撤销物业签名
-const undoProperty = () => {
-  if (propertySignatureRef.value) {
-    propertySignatureRef.value.undo()
-  }
-}
-
 const qqmapsdk = new QQMapWX({
   // QQMap key 从环境变量读取，避免硬编码
   key: (import.meta.env.VITE_QQMAP_KEY as string) || '',
@@ -658,13 +604,200 @@ const getFaultRecord = async () => {
   }
 }
 
+function formatReverseGeocodeResult(res: {
+  result?: {
+    address?: string
+    formatted_addresses?: { recommend?: string }
+    address_component?: {
+      nation?: string
+      province?: string
+      city?: string
+      district?: string
+      street?: string
+      street_number?: string
+    }
+  }
+}) {
+  const r = res?.result
+  if (!r) return ''
+  if (typeof r.address === 'string' && r.address.trim()) return r.address.trim()
+  const rec = r.formatted_addresses?.recommend
+  if (typeof rec === 'string' && rec.trim()) return rec.trim()
+  const ac = r.address_component
+  if (ac) {
+    return [ac.nation, ac.province, ac.city, ac.district, ac.street, ac.street_number]
+      .filter(Boolean)
+      .join('')
+  }
+  return ''
+}
+
+/** 经纬度逆地理编码：统一走 QQ 地图 SDK，展示文案由 formatReverseGeocodeResult 生成 */
+function reverseGeocodeLocation(
+  latitude: number,
+  longitude: number,
+  onSuccess: (displayAddress: string) => void,
+  onFail?: () => void,
+) {
+  qqmapsdk.reverseGeocoder({
+    location: { latitude, longitude },
+    success(res) {
+      onSuccess(formatReverseGeocodeResult(res) || '无法解析地址')
+    },
+    fail(err) {
+      console.error('逆地理编码失败', err)
+      onFail?.()
+    },
+  })
+}
+
+/** 根据接口 ele 中的经纬度解析电梯所在地址（与签到距离计算使用同一套坐标） */
+function resolveElevatorAddressFromEle() {
+  const lat = Number(liftInfo.value.latitude)
+  const lng = Number(liftInfo.value.longitude)
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) {
+    elevatorDisplayAddress.value = '暂无有效坐标'
+    return
+  }
+  elevatorDisplayAddress.value = '解析地址中…'
+  reverseGeocodeLocation(
+    lat,
+    lng,
+    (addr) => {
+      elevatorDisplayAddress.value = addr
+    },
+    () => {
+      elevatorDisplayAddress.value = '地址解析失败'
+    },
+  )
+}
+
+/** 将当前 GPS 坐标上传，更新电梯经纬度并刷新展示与签到距离 */
+function handleCalibrateElevatorAddress() {
+  if (calibratingElevatorAddress.value) return
+  const elevatorId = Number(liftInfo.value.elevatorId)
+  if (!Number.isFinite(elevatorId) || elevatorId <= 0) {
+    uniShowToast('无法获取电梯ID')
+    return
+  }
+  uni.showModal({
+    title: '校准定位',
+    content:
+      '将把当前手机 GPS 位置同步为该电梯的坐标，并用于签到距离判断。请确认您已站在目标电梯现场后再操作。',
+    confirmText: '确认校准',
+    cancelText: '取消',
+    success(res) {
+      if (!res.confirm) return
+      runCalibrateElevatorAddress(elevatorId)
+    },
+  })
+}
+
+function runCalibrateElevatorAddress(elevatorId: number) {
+  calibratingElevatorAddress.value = true
+  wx.getLocation({
+    type: 'gcj02',
+    isHighAccuracy: true,
+    success(loc) {
+      postCalibrateElevatorAddress({
+        elevator_id: elevatorId,
+        longitude: loc.longitude,
+        latitude: loc.latitude,
+      })
+        .then(() => {
+          liftInfo.value.longitude = loc.longitude
+          liftInfo.value.latitude = loc.latitude
+          currentPosition.value.longitude = loc.longitude
+          currentPosition.value.latitude = loc.latitude
+          resolveElevatorAddressFromEle()
+          getAddress()
+          calculateDistance()
+          uniShowToast('定位已校准')
+        })
+        .catch((err: { msg?: string }) => {
+          uniShowToast(typeof err?.msg === 'string' && err.msg ? err.msg : '校准失败')
+        })
+        .finally(() => {
+          calibratingElevatorAddress.value = false
+        })
+    },
+    fail() {
+      calibratingElevatorAddress.value = false
+      wx.showToast({
+        title: '请开启定位权限后重试',
+        icon: 'none',
+      })
+    },
+  })
+}
+
 // 获取维保详情
+/** 维保员拉取/同步物业分享用 sign_token（进行中工单可分享物业页签字） */
+async function fetchPropertyShareTicket() {
+  if (!canForwardPropertySignature.value) {
+    uniShowToast('使用单位已签字，无需转发')
+    return
+  }
+  const mid = maintenance.value.id
+  if (!mid) {
+    uniShowToast('缺少维保单信息')
+    return
+  }
+  try {
+    uni.showLoading({ title: '获取中…', mask: true })
+    const d = await postPropertyShareTicket({ id: mid })
+    propertyShareSignToken.value = d.signToken?.trim() || ''
+    if (!propertyShareSignToken.value) uniShowToast('凭证为空')
+  } catch {
+    uniShowToast('获取分享凭证失败')
+  } finally {
+    uni.hideLoading()
+  }
+}
+
+function syncPropertyShareTokenAfterDetail(basis: IMaintenanceBasis) {
+  if (!isEmptySignatureUrl(basis.signatureImgThree)) {
+    propertyShareSignToken.value = ''
+    return
+  }
+  propertyShareSignToken.value = basis.propertySignToken?.trim() || ''
+  if (
+    (basis.isMaintain === 2 || basis.isMaintain === 3) &&
+    basis.id &&
+    !propertyShareSignToken.value
+  ) {
+    postPropertyShareTicket({ id: basis.id })
+      .then((d) => {
+        propertyShareSignToken.value = d.signToken?.trim() || ''
+      })
+      .catch(() => {})
+  }
+}
+
+onShareAppMessage(() => {
+  const mid = maintenance.value.id
+  const t = propertyShareSignToken.value
+  const name = liftInfo.value.name || ''
+  if (!mid || !t) {
+    return {
+      title: '保养签名确认',
+      path: '/pages-sub/sign-in/property-sign-share',
+    }
+  }
+  return {
+    title: `贵单位电梯已完成保养，请签名确认,电梯名称：${name || '电梯维保'}`,
+    path: `/pages-sub/sign-in/property-sign-share?id=${mid}&t=${encodeURIComponent(t)}&n=${encodeURIComponent(name)}`,
+  }
+})
+
 const getMaintenanceDetail = (id: number) => {
   postMaintenanceDetail({ id })
     .then((result) => {
       liftInfo.value = result.ele
       maintenance.value = result.basis
       aiProposalCheckList.value = result.aiProposalCheckList || []
+      syncPropertyShareTokenAfterDetail(result.basis)
+      resolveElevatorAddressFromEle()
       getSetting()
     })
     .catch((err) => {
@@ -762,41 +895,29 @@ function calculateDistance() {
   })
 }
 
-// 调用 qqmapsdk 的 reverseGeocoder 方法进行逆地理编码
+// 当前定位逆地理编码（与电梯地址共用 reverseGeocodeLocation / formatReverseGeocodeResult）
 function getAddress() {
-  qqmapsdk.reverseGeocoder({
-    location: {
-      latitude: currentPosition.value.latitude, // 纬度
-      longitude: currentPosition.value.longitude, // 经度
+  reverseGeocodeLocation(
+    currentPosition.value.latitude,
+    currentPosition.value.longitude,
+    (addr) => {
+      currentPosition.value.address = addr
+      console.log('详细地址', addr)
     },
-    // 成功回调函数，当逆地理编码成功时执行
-    success(res) {
-      // 从返回结果中提取推荐格式的详细地址
-      const addressComponent = res.result.address_component
-      const addressReference = res.result.address_reference
-      currentPosition.value.address = `${addressComponent.nation}${addressComponent.province}${addressComponent.city}${addressComponent.district}${addressReference.town.title}${addressReference.landmark_l2.title}`
-      // 在控制台输出提取到的详细地址
-      console.log('详细地址', currentPosition.value.address)
-    },
-    // 失败回调函数，当逆地理编码失败时执行
-    fail(err) {
-      // 在控制台输出错误信息
-      console.error('获取地址失败', err)
-    },
-  })
+  )
 }
 
 // 点击签到
 function handleSignIn() {
   // 切换签到状态
   const distance = signInDistance.value
-  // if (distance > 500) {
-  //   uni.showToast({
-  //     title: '距离签到位置太远',
-  //     icon: 'none',
-  //   })
-  //   return
-  // }
+  if (distance > 500) {
+    uni.showToast({
+      title: '距离签到位置太远',
+      icon: 'none',
+    })
+    return
+  }
 
   postMaintenanceSignIn({ id: maintenance.value.id, is_qan: maintenance.value.iden })
     .then((result) => {
@@ -943,17 +1064,9 @@ const handleSubmit = async () => {
     }
   }
 
-  // 验证物业签名
-  if (isNullOrUndefined(propertySignatureValue.value)) {
-    const saveRes = (await saveProperty()) as { isEmpty: boolean }
-    if (saveRes.isEmpty) {
-      return uniShowToast('请进行物业签名')
-    }
-  }
   console.log('object :>> ', watermarkImg.path, signatureValue.value)
   const watermarkImgRes = await uploadImage(watermarkImg.path)
   const signatureImgRes = await uploadImage(signatureValue.value)
-  const propertySignatureImgRes = await uploadImage(propertySignatureValue.value)
 
   postMaintenanceSignature({
     id: maintenance.value.id,
@@ -965,24 +1078,10 @@ const handleSubmit = async () => {
     .then((res) => {
       console.log('postMaintenanceSignature res :>> ', res)
       maintenance.value.isMaintain = 2
+      if (id.value) getMaintenanceDetail(id.value)
     })
     .catch((err) => {
       console.log('postMaintenanceSignature err :>> ', err)
-    })
-
-  postMaintenanceSignature({
-    id: maintenance.value.id,
-    type: 3,
-    image: getImgUrl(propertySignatureImgRes),
-    clockin_img: getImgUrl(watermarkImgRes),
-    remark: remark.value,
-  })
-    .then((res) => {
-      console.log('propertySignatureImgRes res :>> ', res)
-      maintenance.value.isMaintain = 2
-    })
-    .catch((err) => {
-      console.log('propertySignatureImgRes err :>> ', err)
     })
 
   console.log('signatureValue :>> ', signatureValue.value)
@@ -1026,6 +1125,9 @@ onLoad((options) => {
 
 onShow(() => {
   console.log('sign-in onShow :>> ')
+  // #ifdef MP-WEIXIN
+  wx.showShareMenu({ withShareTicket: true, menus: ['shareAppMessage'] })
+  // #endif
 
   // 获取维保电梯详情
   getFaultList()
@@ -1075,6 +1177,123 @@ $rpx-92: px2rpx(92);
     border-radius: $rpx-20 $rpx-20 0 0;
     @extend %padding-base;
 
+    .elevator-address-row {
+      display: flex;
+      gap: $rpx-16;
+      align-items: flex-start;
+      justify-content: space-between;
+    }
+
+    .elevator-address-text {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .calibrate-link {
+      flex-shrink: 0;
+      font-size: 24rpx;
+      color: #1e80ff;
+    }
+
+    .calibrate-link--disabled {
+      color: #999;
+    }
+
+    .property-share-desc {
+      font-size: 26rpx;
+      line-height: 1.55;
+      color: #555;
+    }
+
+    .btn-share-property {
+      @extend %btn-reset;
+      padding: $rpx-16;
+      font-size: 30rpx;
+      color: #fff;
+      background: #07c160;
+      border-radius: $rpx-10;
+    }
+
+    .btn-share-property[disabled] {
+      color: #eee;
+      background: #ccc;
+    }
+
+    .btn-refresh-share-token {
+      @extend %btn-reset;
+      padding: $rpx-12;
+      font-size: 26rpx;
+      color: #1e80ff;
+      background: transparent;
+      border: 1rpx solid #1e80ff;
+      border-radius: $rpx-8;
+    }
+
+    .property-share-block {
+      @extend %flex-column;
+      gap: $rpx-16;
+      padding: $rpx-16 0;
+
+      &--standalone {
+        padding: 24rpx;
+        margin-top: 40rpx;
+        background: #f8fafc;
+        border-radius: 12rpx;
+      }
+
+      &--completed {
+        .property-share-actions {
+          display: flex;
+          gap: 16rpx;
+          align-items: stretch;
+        }
+
+        .btn-share-property,
+        .btn-refresh-share-token {
+          box-sizing: border-box;
+          flex: 1;
+          min-width: 0;
+        }
+
+        .btn-share-property {
+          padding: 20rpx 12rpx;
+          font-size: 26rpx;
+          line-height: 1.35;
+        }
+
+        .btn-refresh-share-token {
+          padding: 20rpx 12rpx;
+          font-size: 24rpx;
+          line-height: 1.35;
+        }
+      }
+    }
+
+    .property-signed-block {
+      padding: 24rpx;
+      margin-top: 40rpx;
+      background: #f8fafc;
+      border-radius: 12rpx;
+    }
+
+    .property-signed-label {
+      display: block;
+      margin-bottom: 16rpx;
+      font-size: 28rpx;
+      color: #333;
+    }
+
+    .property-signed-img {
+      width: 100%;
+      max-height: 420rpx;
+    }
+
+    .property-share-hint {
+      font-size: 24rpx;
+      line-height: 1.5;
+      color: #c45656;
+    }
+
     // 未签到
     .sign-in {
       .btn-sign {
@@ -1098,19 +1317,6 @@ $rpx-92: px2rpx(92);
       }
     }
 
-    // 已签到
-    .clock-in {
-      @extend %flex-column;
-      gap: $rpx-10;
-      padding-bottom: $rpx-32;
-
-      :deep(.wd-upload) {
-        --wot-upload-size: 100%;
-        width: 100%;
-      }
-    }
-
-    // 进行中
     .clock-in {
       @extend %flex-column;
       gap: $rpx-10;
@@ -1152,19 +1358,11 @@ $rpx-92: px2rpx(92);
 }
 
 .signature-box {
-  height: 800rpx;
-  aspect-ratio: 1 / 1;
-  overflow: hidden;
-  background: $color-white;
-  border: $rpx-1 solid $color-primary;
-  border-radius: $rpx-10;
-}
-
-.signature-box {
   @extend %flex-center;
   width: 100%;
-  height: 100%;
+  height: 800rpx;
   aspect-ratio: 1 / 1;
+  margin-top: 20rpx;
   overflow: hidden;
   background: $color-white;
   border: $rpx-1 solid $color-primary;
@@ -1174,15 +1372,6 @@ $rpx-92: px2rpx(92);
     width: 100%;
     height: 100%;
   }
-}
-
-.signature-box {
-  margin-top: 20rpx;
-}
-
-// 将更具体的选择器放在后面
-.scroll-box .container .clock-in .signature-box {
-  // 这里写具体的样式，如果和 .signature-box 重复可以省略
 }
 
 .clock-in {

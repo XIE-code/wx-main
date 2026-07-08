@@ -52,7 +52,8 @@
 import { useUserStore, useSystemStore } from '@/store'
 import { postLogin } from '@/service/login/login'
 import { md5 } from '@/utils/md5'
-import { indexPage, loginPage } from '@/common/pages'
+import { loginPage } from '@/common/pages'
+import { getHomePageByCompanyType } from '@/common/company-type'
 /* static */
 import { imageStatic } from '@/common/static'
 
@@ -83,7 +84,7 @@ const handleLoginBtn = () => {
     .then((res) => {
       userStore.setUserInfo({ ...res })
       systemStore.setTabBarIdx(0)
-      uni.switchTab({ url: indexPage })
+      uni.switchTab({ url: getHomePageByCompanyType(res.companyType) })
     })
     .catch((err) => {
       uni.showToast({
@@ -99,8 +100,8 @@ const checkLoginStatus = () => {
   // 从 localStorage 获取 token
   const token = userStore.getToken()
   if (token) {
-    uni.switchTab({ url: indexPage })
     systemStore.setTabBarIdx(0)
+    uni.switchTab({ url: getHomePageByCompanyType(userStore.userInfo.companyType) })
   } else {
     uni.switchTab({ url: loginPage })
   }
