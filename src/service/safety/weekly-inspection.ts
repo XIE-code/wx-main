@@ -6,11 +6,11 @@ import {
 } from '@/common/api'
 import { http } from '@/utils/http'
 import type {
-  ISafetyDetailParams,
-  ISafetyDetailResponse,
   ISafetySubmitParams,
   IWeeklyCreateDraftParams,
   IWeeklyCreateDraftResponse,
+  IWeeklyReportDetailParams,
+  IWeeklyReportDetailResponse,
   IWeeklyReportListParams,
   IWeeklyReportListResponse,
 } from './type'
@@ -23,8 +23,9 @@ export const postWeeklyInspectionList = (params?: IWeeklyReportListParams) => {
   return http.post<IWeeklyReportListResponse>(safetyWeeklyInspectionListApi, body)
 }
 
-export const postWeeklyInspectionDetail = (params: ISafetyDetailParams) => {
-  return http.post<ISafetyDetailResponse>(safetyWeeklyInspectionDetailApi, params)
+/** 周排查报告详情 */
+export const postWeeklyInspectionDetail = (params: IWeeklyReportDetailParams) => {
+  return http.post<IWeeklyReportDetailResponse>(safetyWeeklyInspectionDetailApi, { id: params.id })
 }
 
 export const postWeeklyInspectionSubmit = (params: ISafetySubmitParams) => {

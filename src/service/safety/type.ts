@@ -153,6 +153,93 @@ export interface IWeeklyCreateDraftResponse {
   id: number
 }
 
+/** 周排查隐患等级：1 一般，2 重大 */
+export type WeeklyHazardLevel = 1 | 2
+
+export const WEEKLY_HAZARD_LEVEL_TEXT: Record<WeeklyHazardLevel, string> = {
+  1: '一般隐患',
+  2: '重大隐患',
+}
+
+/** 周排查关联隐患状态：0 未闭环，1 已闭环 */
+export type WeeklyHazardStatus = 0 | 1
+
+export const WEEKLY_HAZARD_STATUS_TEXT: Record<WeeklyHazardStatus, string> = {
+  0: '未闭环',
+  1: '已闭环',
+}
+
+export interface IWeeklyReportDetail {
+  id: number
+  companyId?: number
+  villageId?: number
+  villageName?: string
+  reportNo?: string
+  year?: number
+  weekNo?: number
+  weekStart?: string
+  weekEnd?: string
+  status: WeeklyReportStatus
+  elevatorTotal?: number
+  normalCount?: number
+  hazardCount?: number
+  stoppedCount?: number
+  hazardTotal?: number
+  majorHazardCount?: number
+  generalHazardCount?: number
+  summary?: string
+  riskAnalysis?: string | null
+  nextPlan?: string | null
+  directorUserId?: number
+  directorSignUrl?: string
+  principalUserId?: number
+  principalSignUrl?: string
+  createdBy?: number
+  submitTime?: number
+  archiveTime?: number
+  addTime?: number
+  updateTime?: number
+  isDel?: number
+}
+
+export interface IWeeklyReportHazard {
+  id: number
+  weeklyReportId?: number
+  hazardId?: number
+  elevatorId?: number
+  hazardNo?: string
+  locationDesc?: string
+  level?: WeeklyHazardLevel
+  description?: string
+  rectifyUserName?: string
+  planDeadline?: string | null
+  status?: WeeklyHazardStatus
+  sortOrder?: number
+  addTime?: number
+}
+
+export interface IWeeklyMaintainSupervise {
+  id?: number
+  weeklyReportId?: number
+  elevatorId?: number
+  elevatorName?: string
+  superviseDate?: string
+  superviseUserName?: string
+  content?: string
+  remark?: string
+  [key: string]: unknown
+}
+
+export interface IWeeklyReportDetailParams {
+  id: number
+}
+
+export interface IWeeklyReportDetailResponse {
+  report: IWeeklyReportDetail
+  hazards: IWeeklyReportHazard[]
+  maintainSupervises: IWeeklyMaintainSupervise[]
+}
+
 /** 日检状态：-1 未检，0 草稿，1 已提交 */
 export type DailyCheckStatus = -1 | 0 | 1
 

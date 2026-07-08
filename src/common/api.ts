@@ -65,7 +65,8 @@ export const safetyGetDailyDetailApi = '/safety/getDailyDetail'
 export const safetyWeeklyInspectionListApi = '/safetyWeekly/getList'
 /** 物业安全员 - 新建周排查草稿 */
 export const safetyWeeklyInspectionCreateDraftApi = '/safetyWeekly/createDraft'
-export const safetyWeeklyInspectionDetailApi = '/safety/weekly_inspection_detail'
+/** 物业安全员 - 周排查详情 */
+export const safetyWeeklyInspectionDetailApi = '/safetyWeekly/getDetail'
 export const safetyWeeklyInspectionSubmitApi = '/safety/weekly_inspection_submit'
 /** 物业安全员 - 月调度 */
 export const safetyMonthlyScheduleListApi = '/safety/monthly_schedule_list'
