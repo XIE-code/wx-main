@@ -8,6 +8,7 @@
 </route>
 
 <template>
+  <page-meta :disable-scroll="popupVisible" />
   <wrapper paddingType="top" :backgroundColor="COLOR_SECONDARY" @click="blurSignature">
     <view class="header">
       <view class="header-nav">
@@ -254,39 +255,6 @@
               <template v-else>点击此处签名</template>
               <!-- <jp-signature ref="signatureRef"></jp-signature> -->
             </view>
-            <!-- 维保弹窗签名区域 -->
-            <view v-if="popupVisible" class="popup-mask">
-              <view class="popup-content">
-                <text class="popup-title">维保签名</text>
-
-                <!-- 维保签名控件区域 -->
-                <JpSignature
-                  ref="signatureRef"
-                  canvasId="signCanvas"
-                  :width="canvasWidth"
-                  :height="canvasHeight"
-                  :lineColor="'#000'"
-                  :lineWidth="4"
-                />
-
-                <!-- 维保操作按钮 -->
-                <view class="popup-actions">
-                  <button @click="cancelSignature" style="width: 200rpx; height: 80rpx">
-                    取消
-                  </button>
-                  <button type="warn" @click="undo" style="width: 200rpx; height: 80rpx">
-                    撤消
-                  </button>
-                  <button
-                    type="primary"
-                    @click="confirmSignature"
-                    style="width: 200rpx; height: 80rpx"
-                  >
-                    确认
-                  </button>
-                </view>
-              </view>
-            </view>
             <!-- <view class="signature-btn-list">
               <button class="btn-clear" @click="clear">清空</button>
               <button class="btn-reset" @click="undo">撤消</button>
@@ -336,6 +304,30 @@
       </view>
     </view>
   </wrapper>
+
+  <!-- 签名弹层挂载在页面根节点，避免维保明细展开后 fixed 层错位 -->
+  <view v-if="popupVisible" class="popup-mask" @touchmove.stop.prevent>
+    <view class="popup-content">
+      <text class="popup-title">维保签名</text>
+
+      <JpSignature
+        ref="signatureRef"
+        canvasId="signCanvas"
+        :width="canvasWidth"
+        :height="canvasHeight"
+        :lineColor="'#000'"
+        :lineWidth="4"
+      />
+
+      <view class="popup-actions">
+        <button @click="cancelSignature" style="width: 200rpx; height: 80rpx">取消</button>
+        <button type="warn" @click="undo" style="width: 200rpx; height: 80rpx">撤消</button>
+        <button type="primary" @click="confirmSignature" style="width: 200rpx; height: 80rpx">
+          确认
+        </button>
+      </view>
+    </view>
+  </view>
 </template>
 
 <script lang="ts" setup>
@@ -359,7 +351,7 @@ import {
 } from '@/service/maintenance/maintenance' // getTodayMaintenance: 电梯故障记录统计
 import { IElevatorInfo, IMaintenanceBasis, IAiProposalCheckItem } from '@/service/maintenance/type'
 /* utils */
-import { getEnvBaseUrl } from '@/utils'
+import { getEnvBaseUrl, getServerOriginUrl } from '@/utils'
 import { isNullOrUndefined, px2rpx, uniShowToast } from '@/utils/tools'
 /* constant */
 import { COLOR_SECONDARY } from '@/common/constant'
@@ -392,10 +384,10 @@ const showPropertySignatureForward = computed(() => {
 })
 
 const propertySignatureDisplayUrl = computed(() => {
-  const raw = maintenance.value.signatureImgThree?.trim()
+  const raw = maintenance.value.signatureImgThree?.trim().replace(/\\/g, '')
   if (!raw || isEmptySignatureUrl(raw)) return ''
   if (/^https?:\/\//i.test(raw)) return raw
-  const base = getEnvBaseUrl().replace(/\/$/, '')
+  const base = getServerOriginUrl().replace(/\/$/, '')
   return raw.startsWith('/') ? `${base}${raw}` : `${base}/${raw}`
 })
 
@@ -417,6 +409,7 @@ onMounted(() => {
 })
 
 const openSignaturePopup = () => {
+  uni.pageScrollTo({ scrollTop: 0, duration: 0 })
   isSignatureFocused.value = true
   popupVisible.value = true
 }
@@ -495,8 +488,16 @@ const confirmSignature = async () => {
     uniShowToast('签名组件未加载')
     return
   }
+  if (signatureRef.value.isEmpty()) {
+    uniShowToast('请先签字')
+    return
+  }
   signatureRef.value.canvasToTempFilePath({
     success: (res) => {
+      if (res.isEmpty) {
+        uniShowToast('请先签字')
+        return
+      }
       if (res.tempFilePath) {
         signatureImg.value = res.tempFilePath
         signatureValue.value = res.tempFilePath
@@ -1428,21 +1429,24 @@ $rpx-92: px2rpx(92);
   position: fixed;
   top: 0;
   left: 0;
-  z-index: 999;
+  z-index: 9999;
   width: 100%;
-  height: 100%;
+  height: 100vh;
   background-color: rgba(0, 0, 0, 0.5);
 }
 
 .popup-content {
-  position: absolute;
+  position: fixed;
+  right: 0;
   bottom: 0;
+  left: 0;
+  box-sizing: border-box;
   display: flex;
-  flex-direction: column; // 设置为垂直布局
-  justify-content: space-between; // 使元素在垂直方向上均匀分布
+  flex-direction: column;
+  justify-content: space-between;
   width: 100%;
+  max-height: 100vh;
   padding: 20rpx;
-
   background: #fff;
   border-top-left-radius: 20rpx;
   border-top-right-radius: 20rpx;

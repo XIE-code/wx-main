@@ -24,6 +24,8 @@ export const maintenanceImgUploadShareApi = '/MaintShare/img_upload_share'
 export const maintenanceSignatureShareApi = '/MaintShare/signature_share'
 /** 分享场景判断是否已物业签字 */
 export const maintenanceSignatureCheckShareApi = '/MaintShare/signature_check_share'
+/** 分享场景维保明细 */
+export const maintenanceMainProjectShareApi = '/MaintShare/get_main_project_share'
 export const maintenanceListApi = '/maint/main_order' // 维保工单列表
 export const maintenanceFaultListApi = '/maint/fault_order' // 维保工单列表
 export const maintenanceSignInApi = '/maint/sign_in' // 维保签到

@@ -144,7 +144,28 @@ export interface IPropertySignatureCheckShareData {
   title: string
   type: string
   image: string // 签名 URL，未签名为空
-  signed: boolean
+  clockinImg?: string
+  signed?: boolean
+}
+
+/** 分享场景维保明细请求 */
+export interface IMaintenanceProjectShareParams {
+  id: number // 维保单 ID
+  sign_token?: string // 未签字时必填；已签字可不传
+}
+
+/** 分享场景维保明细项 */
+export interface IMaintenanceProjectShareItem {
+  pillId: number
+  /** 1完成；2未处理；3已处理并更换零件；4没有该项 */
+  pillType: 1 | 2 | 3 | 4
+  pillRemark: string
+  projectContent: string
+  projectSyn: string
+}
+
+export interface IMaintenanceProjectShareData {
+  list: IMaintenanceProjectShareItem[]
 }
 
 /* 电梯定位校准（上传当前经纬度更新电梯坐标） */

@@ -8,6 +8,7 @@ import {
   maintenancePropertyShareTicketApi,
   maintenanceSignatureShareApi,
   maintenanceSignatureCheckShareApi,
+  maintenanceMainProjectShareApi,
   TodayMaintenanceApi,
   maintenanceFaultInfoApi,
   liftWarningFeedbackApi,
@@ -24,6 +25,8 @@ import {
   IPropertySignatureShareParams,
   IPropertySignatureCheckShareParams,
   IPropertySignatureCheckShareData,
+  IMaintenanceProjectShareParams,
+  IMaintenanceProjectShareData,
   IMaintenanceSignInParams,
   IMaintenanceSignInResponse,
   IMaintenanceSignatureParams,
@@ -74,6 +77,11 @@ export const postPropertySignatureShare = (params: IPropertySignatureShareParams
 /** 分享场景判断是否已物业签字 */
 export const postPropertySignatureCheckShare = (params: IPropertySignatureCheckShareParams) => {
   return http.post<IPropertySignatureCheckShareData>(maintenanceSignatureCheckShareApi, params)
+}
+
+/** 分享场景维保明细 */
+export const postMaintenanceMainProjectShare = (params: IMaintenanceProjectShareParams) => {
+  return http.post<IMaintenanceProjectShareData>(maintenanceMainProjectShareApi, params)
 }
 
 /* 今日故障记录统计 */
