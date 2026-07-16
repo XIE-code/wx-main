@@ -12,7 +12,9 @@
     <view class="header">
       <view class="header-nav">
         <wd-icon name="arrow-left" @click="handleBack" :size="px2rpx(24)" color="white" />
-        <view class="title">{{ isReadonly ? '日管控详情' : '日管控填报' }}</view>
+        <view class="title">
+          {{ canDirectorSign ? '负责人签名确认' : isFormReadonly ? '日管控详情' : '日管控填报' }}
+        </view>
       </view>
       <view class="header-sub">{{ elevatorName }}</view>
       <view class="header-sub">检查日期：{{ checkDate }}</view>
@@ -27,7 +29,8 @@
             清单版本：{{ checklistInfo.versionName }}（{{ checklistInfo.versionNo }}）
           </view>
           <view class="info-row">生效日期：{{ checklistInfo.effectiveDate }}</view>
-          <view v-if="isReadonly" class="readonly-tag">已提交，仅可查看</view>
+          <view v-if="canDirectorSign" class="readonly-tag pending">待负责人签名确认</view>
+          <view v-else-if="isFormReadonly" class="readonly-tag">已提交，仅可查看</view>
         </view>
 
         <wd-status-tip v-if="formItems.length === 0" type="content" tip="暂无检查项" />
@@ -39,7 +42,7 @@
             <view class="check-body">
               <view class="check-name">{{ item.itemName }}</view>
               <view class="check-standard">标准：{{ item.standard }}</view>
-              <view v-if="item.resultType === 1 && isReadonly" class="check-result">
+              <view v-if="item.resultType === 1 && isFormReadonly" class="check-result">
                 结果：{{ item.result || '-' }}
               </view>
               <view v-else-if="item.resultType === 1" class="result-options">
@@ -59,13 +62,13 @@
               <view v-if="item.result === '×'" class="item-remark">
                 <text class="item-remark-label">不合格备注</text>
                 <wd-textarea
-                  v-if="!isReadonly"
+                  v-if="!isFormReadonly"
                   v-model="item.itemRemark"
                   placeholder="请填写不合格原因..."
                 />
                 <view v-else class="item-remark-text">{{ item.itemRemark || '无' }}</view>
               </view>
-              <view v-else-if="isReadonly && item.resultType !== 1" class="check-result">
+              <view v-else-if="isFormReadonly && item.resultType !== 1" class="check-result">
                 结果：{{ item.result || '-' }}
               </view>
             </view>
@@ -74,7 +77,7 @@
 
         <view class="section">
           <text class="section-title">当日综合评价</text>
-          <template v-if="isReadonly">
+          <template v-if="isFormReadonly">
             <view class="overall-readonly">
               {{ selectedOverallLabel || '无' }}
             </view>
@@ -94,27 +97,62 @@
 
         <view class="section">
           <text class="section-title">签字确认</text>
-          <view
-            v-if="!isReadonly"
-            class="signature-box"
-            @click.stop="openSignaturePopup"
-            :style="{
-              border: isSignatureFocused ? '2px solid #4a90e2' : '2px solid #cccccc',
-            }"
-          >
-            <template v-if="signatureImg">
+
+          <!-- 安全员签名：填报时可签；已提交后只读回显 -->
+          <view class="sign-block">
+            <text class="sign-label">安全员签名</text>
+            <view
+              v-if="canInspectorEdit"
+              class="signature-box"
+              @click.stop="openSignaturePopup('inspector')"
+              :style="{
+                border:
+                  isSignatureFocused && signMode === 'inspector'
+                    ? '2px solid #4a90e2'
+                    : '2px solid #cccccc',
+              }"
+            >
+              <template v-if="signatureImg">
+                <image :src="signatureImg" class="signature-img" mode="aspectFit" />
+              </template>
+              <template v-else>点击此处签名</template>
+            </view>
+            <view v-else-if="signatureImg" class="signature-box readonly">
               <image :src="signatureImg" class="signature-img" mode="aspectFit" />
-            </template>
-            <template v-else>点击此处签名</template>
+            </view>
+            <view v-else class="signature-empty">无签名</view>
           </view>
-          <view v-else-if="signatureImg" class="signature-box readonly">
-            <image :src="signatureImg" class="signature-img" mode="aspectFit" />
+
+          <!-- 负责人签名：role_type=1/2 且 status=1 时可签；已有则回显 -->
+          <view v-if="showDirectorSignSection" class="sign-block">
+            <text class="sign-label">负责人签名</text>
+            <view
+              v-if="canDirectorSign"
+              class="signature-box"
+              @click.stop="openSignaturePopup('director')"
+              :style="{
+                border:
+                  isSignatureFocused && signMode === 'director'
+                    ? '2px solid #4a90e2'
+                    : '2px solid #cccccc',
+              }"
+            >
+              <template v-if="directorSignImg">
+                <image :src="directorSignImg" class="signature-img" mode="aspectFit" />
+              </template>
+              <template v-else>点击此处签名</template>
+            </view>
+            <view v-else-if="directorSignImg" class="signature-box readonly">
+              <image :src="directorSignImg" class="signature-img" mode="aspectFit" />
+            </view>
+            <view v-else class="signature-empty">待负责人签名</view>
           </view>
-          <view v-else class="signature-empty">无签名</view>
 
           <view v-if="popupVisible" class="popup-mask" @click.stop="cancelSignature">
             <view class="popup-content" @click.stop>
-              <text class="popup-title">安全员签名</text>
+              <text class="popup-title">
+                {{ signMode === 'director' ? '负责人签名' : '安全员签名' }}
+              </text>
               <JpSignature
                 ref="signatureRef"
                 canvasId="dailySignCanvas"
@@ -138,12 +176,9 @@
           </view>
         </view>
 
-        <view v-if="!isReadonly" class="action-row">
-          <button class="btn-draft" :disabled="submitting" @click="handleSaveDraft">
-            {{ submitting ? '保存中...' : '存草稿' }}
-          </button>
+        <view v-if="showSubmit" class="action-row">
           <button class="btn-submit" :disabled="submitting" @click="handleSubmit">
-            {{ submitting ? '提交中...' : '提交' }}
+            {{ submitting ? '提交中...' : canDirectorSign ? '确认签名并提交' : '提交' }}
           </button>
         </view>
       </template>
@@ -159,7 +194,6 @@ import { COLOR_SECONDARY } from '@/common/constant'
 import {
   postActiveChecklist,
   postGetDailyDetail,
-  postSaveDailyDraft,
   postSubmitDaily,
 } from '@/service/safety/daily-control'
 import {
@@ -181,14 +215,23 @@ import { onLoad } from '@dcloudio/uni-app'
 
 const RESULT_OPTIONS: ChecklistItemResult[] = ['√', '×']
 
+type SignMode = 'inspector' | 'director'
+
+const userStore = useUserStore()
 const loading = ref(false)
 const submitting = ref(false)
 const popupVisible = ref(false)
 const isSignatureFocused = ref(false)
+const signMode = ref<SignMode>('inspector')
 const signatureRef = ref<InstanceType<typeof JpSignature> | null>(null)
 const signatureValue = ref('')
-/** 服务端已保存的签名相对路径（草稿/详情回显） */
+/** 服务端已保存的安全员签名相对路径 */
 const signatureServerUrl = ref('')
+/** 负责人签名临时路径 / 回显 */
+const directorSignValue = ref('')
+const directorSignImg = ref('')
+/** 服务端已保存的负责人签名相对路径 */
+const directorSignServerUrl = ref('')
 const canvasWidth = ref(0)
 const canvasHeight = ref(0)
 
@@ -203,7 +246,32 @@ const formItems = ref<IDailyCheckItemForm[]>([])
 const overallResult = ref<DailyOverallResult | 0>(0)
 const signatureImg = ref('')
 
-const isReadonly = computed(() => recordCheckStatus.value === 1)
+/** role_type：1 主要负责人 / 2 安全总监 / 3 安全员 */
+const roleTypes = computed(() => {
+  const rt = userStore.userInfo.roleType
+  if (Array.isArray(rt)) return rt.map(Number).filter((n) => !Number.isNaN(n))
+  if (typeof rt === 'number' && !Number.isNaN(rt)) return [rt]
+  return [] as number[]
+})
+const isDirectorRole = computed(() => roleTypes.value.some((r) => r === 1 || r === 2))
+
+/** 检查项/综合评价只读：已提交，或负责人角色（不可代填） */
+const isFormReadonly = computed(() => recordCheckStatus.value === 1 || isDirectorRole.value)
+/** 安全员可编辑填报 */
+const canInspectorEdit = computed(() => !isFormReadonly.value)
+/** status=1 且负责人才可签名；已签则只读 */
+const canDirectorSign = computed(
+  () => isDirectorRole.value && recordCheckStatus.value === 1 && !directorSignServerUrl.value,
+)
+/** 展示负责人签名区域：已提交记录，或已有负责人签名，或负责人角色 */
+const showDirectorSignSection = computed(
+  () =>
+    recordCheckStatus.value === 1 ||
+    isDirectorRole.value ||
+    !!directorSignImg.value ||
+    !!directorSignServerUrl.value,
+)
+const showSubmit = computed(() => canInspectorEdit.value || canDirectorSign.value)
 
 const selectedOverallLabel = computed(() => {
   if (!overallResult.value) return ''
@@ -221,7 +289,7 @@ const groupedItems = computed(() => {
 })
 
 const setResult = (item: IDailyCheckItemForm, result: ChecklistItemResult) => {
-  if (isReadonly.value) return
+  if (isFormReadonly.value) return
   if (item.result === result) {
     item.result = ''
     item.itemRemark = ''
@@ -232,7 +300,7 @@ const setResult = (item: IDailyCheckItemForm, result: ChecklistItemResult) => {
 }
 
 const setOverallResult = (value: DailyOverallResult) => {
-  if (isReadonly.value) return
+  if (isFormReadonly.value) return
   overallResult.value = overallResult.value === value ? 0 : value
 }
 
@@ -292,7 +360,14 @@ function uploadImage(filePath: string): Promise<string> {
 const resolveSignatureUrl = async (): Promise<string> => {
   if (signatureServerUrl.value) return signatureServerUrl.value
   const tempPath = signatureValue.value || signatureImg.value
-  if (!tempPath) throw new Error('请先签字')
+  if (!tempPath) throw new Error('请先完成安全员签字')
+  return uploadImage(tempPath)
+}
+
+const resolveDirectorSignatureUrl = async (): Promise<string> => {
+  if (directorSignServerUrl.value) return directorSignServerUrl.value
+  const tempPath = directorSignValue.value || directorSignImg.value
+  if (!tempPath) throw new Error('请先完成负责人签字')
   return uploadImage(tempPath)
 }
 
@@ -368,6 +443,10 @@ const loadDailyDetail = async () => {
       signatureServerUrl.value = record.inspectorSignUrl
       signatureImg.value = resolveSignatureImageUrl(record.inspectorSignUrl)
     }
+    if (record.directorSignUrl) {
+      directorSignServerUrl.value = record.directorSignUrl
+      directorSignImg.value = resolveSignatureImageUrl(record.directorSignUrl)
+    }
     if (record.status === 1) recordCheckStatus.value = 1
   } catch {
     uni.showToast({ title: '加载详情失败', icon: 'none' })
@@ -388,8 +467,10 @@ onMounted(() => {
   })
 })
 
-const openSignaturePopup = () => {
-  if (isReadonly.value) return
+const openSignaturePopup = (mode: SignMode) => {
+  if (mode === 'inspector' && !canInspectorEdit.value) return
+  if (mode === 'director' && !canDirectorSign.value) return
+  signMode.value = mode
   isSignatureFocused.value = true
   popupVisible.value = true
 }
@@ -420,9 +501,15 @@ const confirmSignature = () => {
         return
       }
       if (res.tempFilePath) {
-        signatureServerUrl.value = ''
-        signatureImg.value = res.tempFilePath
-        signatureValue.value = res.tempFilePath
+        if (signMode.value === 'director') {
+          directorSignServerUrl.value = ''
+          directorSignImg.value = res.tempFilePath
+          directorSignValue.value = res.tempFilePath
+        } else {
+          signatureServerUrl.value = ''
+          signatureImg.value = res.tempFilePath
+          signatureValue.value = res.tempFilePath
+        }
         popupVisible.value = false
         isSignatureFocused.value = false
         uni.showToast({ title: '签名保存成功', icon: 'success' })
@@ -454,49 +541,66 @@ const buildFilledItems = () =>
       remark: item.result === '×' ? item.itemRemark.trim() : undefined,
     }))
 
-const validateForm = (submitType: 0 | 1) => {
+const validateForm = () => {
+  if (canDirectorSign.value) {
+    if (!directorSignValue.value && !directorSignImg.value) {
+      uni.showToast({ title: '请先完成负责人签字', icon: 'none' })
+      return false
+    }
+    return true
+  }
+
   if (!validateFailRemarks()) return false
-  if (submitType === 1) {
-    const unfinished = formItems.value.filter((item) => item.resultType === 1 && !item.result)
-    if (unfinished.length > 0) {
-      uni.showToast({ title: '请完成全部检查项', icon: 'none' })
-      return false
-    }
-    if (!overallResult.value) {
-      uni.showToast({ title: '请选择当日综合评价', icon: 'none' })
-      return false
-    }
-    if (!signatureValue.value && !signatureImg.value) {
-      uni.showToast({ title: '请先完成安全员签字', icon: 'none' })
-      return false
-    }
+  const unfinished = formItems.value.filter((item) => item.resultType === 1 && !item.result)
+  if (unfinished.length > 0) {
+    uni.showToast({ title: '请完成全部检查项', icon: 'none' })
+    return false
+  }
+  if (!overallResult.value) {
+    uni.showToast({ title: '请选择当日综合评价', icon: 'none' })
+    return false
+  }
+  if (!signatureValue.value && !signatureImg.value) {
+    uni.showToast({ title: '请先完成安全员签字', icon: 'none' })
+    return false
   }
   return true
 }
 
-const handleSaveDraft = async () => {
-  if (!validateForm(0)) return
-
-  submitting.value = true
-  try {
-    const res = await postSaveDailyDraft({
-      id: dailyCheckId.value || undefined,
-      elevatorId: elevatorId.value,
-      checkDate: checkDate.value,
-      items: buildFilledItems(),
-    })
-    if (res?.id) dailyCheckId.value = res.id
-    uni.showToast({ title: '草稿已保存', icon: 'success' })
-    setTimeout(() => uni.navigateBack(), 1500)
-  } catch {
-    uni.showToast({ title: '保存失败', icon: 'none' })
-  } finally {
-    submitting.value = false
-  }
-}
-
 const handleSubmit = async () => {
-  if (!validateForm(1)) return
+  if (!validateForm()) return
+
+  /** 负责人签名提交：复用同一接口，传 director_sign_url，并回传安全员签名避免被覆盖 */
+  if (canDirectorSign.value) {
+    submitting.value = true
+    try {
+      const directorSignUrl = await resolveDirectorSignatureUrl()
+      const res = await postSubmitDaily({
+        id: dailyCheckId.value || undefined,
+        elevatorId: elevatorId.value,
+        checkDate: checkDate.value,
+        items: buildFilledItems(),
+        overallResult: overallResult.value as DailyOverallResult,
+        inspectorSignUrl: signatureServerUrl.value || undefined,
+        directorSignUrl,
+      })
+      if (res?.id) dailyCheckId.value = res.id
+      directorSignServerUrl.value = directorSignUrl
+      uni.showToast({ title: '签名提交成功', icon: 'success' })
+      setTimeout(() => uni.navigateBack(), 1500)
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : typeof (err as { msg?: string })?.msg === 'string'
+            ? (err as { msg: string }).msg
+            : '提交失败'
+      uni.showToast({ title: msg, icon: 'none' })
+    } finally {
+      submitting.value = false
+    }
+    return
+  }
 
   const submitRecord = async (forceStop?: 1) => {
     submitting.value = true
@@ -557,8 +661,16 @@ onLoad((options) => {
   dailyCheckId.value = Number(options?.dailyCheckId || 0)
   recordCheckStatus.value = Number(options?.checkStatus ?? -1)
 
+  // 已提交：加载详情（安全员查看 / 负责人签名）
   if (dailyCheckId.value > 0 && recordCheckStatus.value === 1) {
     loadDailyDetail()
+    return
+  }
+
+  // 负责人不可代填日管控
+  if (isDirectorRole.value) {
+    uni.showToast({ title: '请等待安全员提交后再签名', icon: 'none' })
+    setTimeout(() => uni.navigateBack(), 1500)
     return
   }
 
@@ -620,6 +732,10 @@ onLoad((options) => {
   @extend %font-size-sm;
   margin-top: $rpx-8;
   color: $color-green;
+
+  &.pending {
+    color: $color-secondary;
+  }
 }
 
 .section-title {
@@ -762,8 +878,20 @@ onLoad((options) => {
   }
 }
 
+.sign-block {
+  margin-bottom: $rpx-16;
+
+  .sign-label {
+    @extend %font-size-sm;
+    display: block;
+    margin-bottom: $rpx-4;
+    color: $color-gray-90;
+  }
+}
+
 .signature-empty {
   @extend %font-size-sm;
+  margin-top: $rpx-8;
   color: $color-gray-70;
 }
 
@@ -804,25 +932,14 @@ onLoad((options) => {
 }
 
 .action-row {
-  @extend %flex-between;
-  gap: $rpx-12;
   margin-top: $rpx-24;
 
-  .btn-draft,
   .btn-submit {
-    flex: 1;
+    width: 100%;
     padding: $rpx-12;
-    border-radius: $rpx-8;
-  }
-
-  .btn-draft {
-    color: $color-primary;
-    background: rgba(83, 157, 243, 0.15);
-  }
-
-  .btn-submit {
     color: $color-white;
     background: $color-secondary;
+    border-radius: $rpx-8;
   }
 }
 </style>

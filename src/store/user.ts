@@ -17,6 +17,7 @@ const initState: ILoginResponse = {
   jobs: 0, // 账户属性（1：普通用户，2：企业用户）
   roleId: 0, // 角色ID
   role: 0, // 角色
+  roleType: [], // 安全角色：1 主要负责人 2 安全总监 3 安全员
   companyType: 0, // 公司类型
   companyName: '', // 公司名称
 }

@@ -60,5 +60,6 @@ export const postSubmitDaily = (params: ISubmitDailyParams) => {
   if (params.id) body.id = params.id
   if (params.forceStop === 1) body.force_stop = 1
   if (params.inspectorSignUrl) body.inspector_sign_url = params.inspectorSignUrl
+  if (params.directorSignUrl) body.director_sign_url = params.directorSignUrl
   return http.post<ISubmitDailyResponse>(safetySubmitDailyApi, body)
 }

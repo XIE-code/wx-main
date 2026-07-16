@@ -26,7 +26,10 @@
       <template v-else-if="report">
         <view class="info-card">
           <view class="info-top">
-            <text class="info-title">{{ report.villageName || '—' }}</text>
+            <text class="info-title">
+              {{ report.villageName || '—' }} 第{{ report.weekNo }}周（{{ report.weekStart }} ~
+              {{ report.weekEnd }}）
+            </text>
             <text :class="['info-status', statusClass(report.status)]">
               {{ WEEKLY_REPORT_STATUS_TEXT[report.status] }}
             </text>

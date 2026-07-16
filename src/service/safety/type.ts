@@ -411,8 +411,10 @@ export interface ISubmitDailyParams {
   overallResult: DailyOverallResult
   /** 重大隐患时是否停梯：1 是 */
   forceStop?: 1
-  /** 安全员签名图片 URL */
+  /** 安全员签名图片 URL；role_type=3 时必填 */
   inspectorSignUrl?: string
+  /** 安全总监/主要负责人签名图片 URL；role_type=1 或 2 时必填 */
+  directorSignUrl?: string
 }
 
 export interface ISubmitDailyResponse {

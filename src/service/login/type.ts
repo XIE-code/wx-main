@@ -20,6 +20,8 @@ export interface ILoginResponse {
   jobs: number // 职位
   roleId: number // 角色ID
   role: number // 角色
+  /** 安全角色：1 主要负责人 2 安全总监 3 安全员（可多选） */
+  roleType?: number[]
   companyType: number // 公司类型
   companyName: string // 公司名称
   level: any
