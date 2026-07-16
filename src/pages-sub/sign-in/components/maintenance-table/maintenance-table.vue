@@ -13,7 +13,7 @@
       <wd-table-col fixed align="center" prop="pillType" label="选择" v-if="showSelectColumn">
         <template #value="{ row }">
           <wd-checkbox
-            :disabled="[1, 4].includes(row.pillType)"
+            :disabled="[1, 3, 4].includes(row.pillType)"
             checked-color="rgb(83, 157, 243)"
             :modelValue="row.check"
             shape="square"
@@ -61,12 +61,34 @@
               未完成
             </wd-button>
           </view>
-          <view v-else-if="row.pillType === 1">已完成</view>
-          <view v-else-if="row.pillType === 4">
-            <wd-tooltip :content="row.pillRemark.toString()">
-              <!-- 添加类名，用于样式控制 -->
+          <view
+            v-else-if="row.pillType === 1"
+            style="display: flex; justify-content: space-around; align-items: center"
+          >
+            <text>已完成</text>
+            <wd-button
+              type="text"
+              custom-style="display:flex;color: #f0883a;height:1rem;"
+              @click="handleRevoke(row)"
+            >
+              撤回
+            </wd-button>
+          </view>
+          <view
+            v-else-if="[3, 4].includes(row.pillType)"
+            style="display: flex; flex-direction: column; align-items: center; gap: 4px"
+          >
+            <text>{{ getIncompleteLabel(row.pillType) }}</text>
+            <wd-tooltip v-if="row.pillRemark" :content="row.pillRemark.toString()">
               <view class="truncate-cell">{{ row.pillRemark }}</view>
             </wd-tooltip>
+            <wd-button
+              type="text"
+              custom-style="display:flex;color: #f0883a;height:1rem;"
+              @click="handleRevoke(row)"
+            >
+              撤回
+            </wd-button>
           </view>
         </template>
       </wd-table-col>
@@ -212,28 +234,83 @@ function handleComplete(row) {
   sendMaintBatchPresent('single', row)
 }
 
+const INCOMPLETE_OPTIONS = [
+  { label: '无此项', pillType: 4 },
+  { label: '需更换零件', pillType: 3 },
+]
+
+function getIncompleteLabel(pillType: number) {
+  return INCOMPLETE_OPTIONS.find((item) => item.pillType === pillType)?.label || ''
+}
+
 function handleClickPrompt(row) {
+  uni.showActionSheet({
+    itemList: INCOMPLETE_OPTIONS.map((item) => item.label),
+    success: (res) => {
+      const selected = INCOMPLETE_OPTIONS[res.tapIndex]
+      if (!selected) return
+
+      // 无此项：直接提交，无需填写备注
+      if (selected.pillType === 4) {
+        maintenanceList.value.forEach((item) => {
+          if (item.pillId === row.pillId) {
+            item.pillRemark = ''
+            item.pillType = 4
+          }
+        })
+        sendMaintBatchPresent('single', row)
+        return
+      }
+
+      // 需更换零件：填写备注后提交
+      message
+        .prompt({
+          title: '请输入建议',
+          inputValue: msgBoxValue.value,
+          confirmButtonProps: {
+            type: 'primary',
+            customStyle: 'background-color:rgb(83, 157, 243);; color: #fff',
+          },
+        })
+        .then((resp) => {
+          maintenanceList.value.forEach((item) => {
+            if (item.pillId === row.pillId) {
+              item.pillRemark = resp.value
+              item.pillType = selected.pillType
+            }
+          })
+          sendMaintBatchPresent('single', row)
+        })
+        .catch((error) => {
+          console.log(error)
+        })
+    },
+  })
+}
+
+/** 撤回已完成 / 无此项 / 需更换零件操作，恢复为待处理 */
+function handleRevoke(row) {
   message
-    .prompt({
-      title: '请输入建议',
-      inputValue: msgBoxValue.value,
+    .confirm({
+      msg: '确定撤回该维保项目的操作吗？',
+      title: '提示',
       confirmButtonProps: {
         type: 'primary',
         customStyle: 'background-color:rgb(83, 157, 243);; color: #fff',
       },
     })
-    .then((resp) => {
+    .then(() => {
       maintenanceList.value.forEach((item) => {
         if (item.pillId === row.pillId) {
-          item.pillRemark = resp.value
-          item.pillType = 4
+          item.pillType = 0
+          item.pillRemark = ''
+          item.check = false
         }
       })
+      selectAll.value = false
       sendMaintBatchPresent('single', row)
     })
-    .catch((error) => {
-      console.log(error)
-    })
+    .catch(() => {})
 }
 
 const sendMaintBatchPresent = async (type: string, row: any = {}) => {
