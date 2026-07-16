@@ -60,7 +60,7 @@ export const gridStatic = {
   maintenance: `${baseGridUrl}/maintenance.png`,
   repair: `${baseGridUrl}/Repair.png`,
   maps: `${baseGridUrl}/maps.png`,
-  dailyControl: `${baseGridUrl}/maintenance.png`,
-  weeklyInspection: `${baseGridUrl}/Repair.png`,
-  monthlySchedule: `${baseGridUrl}/maps.png`,
+  dailyControl: `${baseGridUrl}/daily-control.png`,
+  weeklyInspection: `${baseGridUrl}/weekly-inspection.png`,
+  monthlySchedule: `${baseGridUrl}/monthly-schedule.png`,
 }

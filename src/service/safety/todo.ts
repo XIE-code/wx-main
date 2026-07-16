@@ -1,5 +1,3 @@
-import { safetyTodoListApi } from '@/common/api'
-import { http } from '@/utils/http'
 import { safetyWeeklyInspectionDetailPage, safetyMonthlyScheduleDetailPage } from '@/common/pages'
 import { postDailyDashboard } from './daily-control'
 import { buildDailyCheckDetailUrl } from './daily-check-url'
@@ -7,14 +5,18 @@ import { postWeeklyInspectionList } from './weekly-inspection'
 import { postMonthlyScheduleList } from './monthly-schedule'
 import type {
   IDailyDashboardElevator,
-  ISafetyListItem,
+  IMonthlyMeetingListItem,
   ISafetyStatsResponse,
   ISafetyTodoItem,
-  ISafetyTodoListResponse,
   IWeeklyReportListItem,
   SafetyModuleType,
 } from './type'
-import { DAILY_CHECK_STATUS_TEXT, SAFETY_MODULE_LABEL, WEEKLY_REPORT_STATUS_TEXT } from './type'
+import {
+  DAILY_CHECK_STATUS_TEXT,
+  MONTHLY_MEETING_STATUS_TEXT,
+  SAFETY_MODULE_LABEL,
+  WEEKLY_REPORT_STATUS_TEXT,
+} from './type'
 
 const DETAIL_PATH_MAP: Record<Exclude<SafetyModuleType, 'daily'>, string> = {
   weekly: safetyWeeklyInspectionDetailPage,
@@ -47,16 +49,17 @@ function mapWeeklyToTodoItem(item: IWeeklyReportListItem): ISafetyTodoItem {
   }
 }
 
-function mapToTodoItem(item: ISafetyListItem, moduleType: SafetyModuleType): ISafetyTodoItem {
+function mapMonthlyToTodoItem(item: IMonthlyMeetingListItem): ISafetyTodoItem {
   return {
     id: item.id,
-    moduleType,
-    moduleLabel: SAFETY_MODULE_LABEL[moduleType],
-    elevatorName: item.elevatorName,
-    status: item.status,
-    statusText: item.statusText,
-    deadline: item.deadline,
-    detailPath: `${DETAIL_PATH_MAP[moduleType]}?id=${item.id}`,
+    moduleType: 'monthly',
+    moduleLabel: SAFETY_MODULE_LABEL.monthly,
+    elevatorName: item.villageName || item.meetingNo || '月调度',
+    status: 0,
+    statusText: MONTHLY_MEETING_STATUS_TEXT[item.status],
+    deadline:
+      item.year && item.month ? `${item.year}年${item.month}月` : item.meetingNo || undefined,
+    detailPath: `${DETAIL_PATH_MAP.monthly}?id=${item.id}`,
   }
 }
 
@@ -71,15 +74,8 @@ async function fetchDailyPendingTodos(): Promise<ISafetyTodoItem[]> {
   }
 }
 
-/** 优先调用统一待办接口，失败则前端聚合 */
+/** 前端聚合日管控 / 周排查 / 月调度待办 */
 export async function fetchSafetyTodoList(): Promise<ISafetyTodoItem[]> {
-  try {
-    const res = await http.post<ISafetyTodoListResponse>(safetyTodoListApi, { status: 0 })
-    if (res?.list?.length) return res.list
-  } catch {
-    // 无统一接口时降级为前端聚合
-  }
-
   const [dailyTodos, weeklyTodos, monthlyTodos] = await Promise.all([
     fetchDailyPendingTodos(),
     (async () => {
@@ -94,8 +90,10 @@ export async function fetchSafetyTodoList(): Promise<ISafetyTodoItem[]> {
     })(),
     (async () => {
       try {
-        const res = await postMonthlyScheduleList({ page: 1, limit: 50, status: 0 })
-        return (res.list || []).map((item) => mapToTodoItem(item, 'monthly'))
+        const res = await postMonthlyScheduleList({ year: new Date().getFullYear() })
+        return (res.list || [])
+          .filter((item) => item.status === 0 || item.status === 1)
+          .map((item) => mapMonthlyToTodoItem(item))
       } catch {
         return [] as ISafetyTodoItem[]
       }
@@ -134,8 +132,10 @@ export async function fetchSafetyStats(): Promise<ISafetyStatsResponse> {
     })(),
     (async () => {
       try {
-        const res = await postMonthlyScheduleList({ page: 1, limit: 1, status: 0 })
-        stats.monthlyPending = res.total ?? res.list?.length ?? 0
+        const res = await postMonthlyScheduleList({ year: new Date().getFullYear() })
+        stats.monthlyPending = (res.list || []).filter(
+          (item) => item.status === 0 || item.status === 1,
+        ).length
       } catch {
         stats.monthlyPending = 0
       }

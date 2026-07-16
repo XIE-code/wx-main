@@ -38,107 +38,115 @@
     <!-- 内容区域 -->
     <view class="scroll-box">
       <view class="container">
-        <!-- 无数据提示 -->
-        <wd-status-tip
-          v-if="currentLevel === LEVEL.THIRD && ThreeList.length === 0"
-          type="search"
-          tip="当前搜索无结果"
-        />
-        <!-- 一级 -->
-        <view
-          v-if="currentLevel === LEVEL.FIRST"
-          class="card-item-first"
-          v-for="(item, idx) in liftList"
-          :key="idx"
-          @click="SecondClickItem(item)"
-        >
-          <view class="item-title-container">
-            <view class="item-title">{{ item.name }}</view>
-            <wd-icon name="arrow-right" color="#999" :size="px2rpx(20)"></wd-icon>
+        <!-- 一级列表 -->
+        <template v-if="currentLevel === LEVEL.FIRST">
+          <!-- 空状态 -->
+          <view v-if="liftList.length === 0" class="empty-state">
+            <text class="empty-icon">🏢</text>
+            <text class="empty-title">暂无电梯数据</text>
+            <text class="empty-desc">当前没有电梯数据</text>
           </view>
+          <!-- 列表 -->
+          <view
+            v-else
+            class="card-item-first"
+            v-for="(item, idx) in liftList"
+            :key="idx"
+            @click="SecondClickItem(item)"
+          >
+            <view class="item-title-container">
+              <view class="item-title">{{ item.name }}</view>
+              <wd-icon name="arrow-right" color="#999" :size="px2rpx(20)"></wd-icon>
+            </view>
+            <view class="content-bottom">
+              <view class="item-text">
+                <wd-icon name="note" color="rgb(255, 176, 23)" :size="px2rpx(16)"></wd-icon>
+                公司名称：{{ item.companyName }}
+              </view>
+              <view class="item-text">
+                <wd-icon name="phone" color="rgb(255, 176, 23)" :size="px2rpx(16)"></wd-icon>
+                电梯数量：
+                <span>{{ item.elevatorCount }}</span>
+              </view>
+            </view>
+          </view>
+        </template>
 
-          <!-- 电梯在线状态 -->
-          <!-- <view class="item-status">
-            <wd-icon
-              :name="getItemOnline(item, 'icon')"
-              :size="px2rpx(16)"
-              :color="getItemOnline(item, 'color')"
-            ></wd-icon>
-            <text :class="['item-status-text', getItemOnline(item, 'class')]">
-              {{ getItemOnline(item, 'text') }}
+        <!-- 二级列表 -->
+        <template v-if="currentLevel === LEVEL.SECOND">
+          <!-- 空状态 -->
+          <view v-if="SecondList.length === 0" class="empty-state">
+            <text class="empty-icon">📍</text>
+            <text class="empty-title">暂无小区</text>
+            <text class="empty-desc">当前没有小区数据</text>
+          </view>
+          <!-- 列表 -->
+          <view
+            v-else
+            class="card-item"
+            v-for="(item, idx) in SecondList"
+            :key="idx"
+            @click="ThreeClickItem(item)"
+          >
+            <view class="item-title">
+              {{ item.villageName }}
+              <wd-icon name="arrow-right" color="#999" :size="px2rpx(20)"></wd-icon>
+            </view>
+            <view class="item-text">
+              <wd-icon name="lenovo" color="rgb(255, 176, 23)" :size="px2rpx(16)"></wd-icon>
+              小区名称: {{ item.villageName }}
+            </view>
+            <view class="item-text">
+              <wd-icon name="read" color="rgb(255, 176, 23)" :size="px2rpx(16)"></wd-icon>
+              电梯数量: {{ item.elevatorCount }}
+            </view>
+          </view>
+        </template>
+
+        <!-- 三级列表 -->
+        <template v-if="currentLevel === LEVEL.THIRD">
+          <!-- 空状态 -->
+          <view v-if="ThreeList.length === 0" class="empty-state">
+            <text class="empty-icon">🔍</text>
+            <text class="empty-title">{{ searchQuery ? '未找到电梯' : '暂无电梯' }}</text>
+            <text class="empty-desc">
+              {{ searchQuery ? '请尝试其他关键词' : '当前没有电梯数据' }}
             </text>
-          </view> -->
-          <view class="content-bottom">
+          </view>
+          <!-- 列表 -->
+          <view
+            v-else
+            class="card-item"
+            v-for="(item, idx) in ThreeList"
+            :key="idx"
+            @click="handleClickItem(item)"
+          >
+            <view class="item-title">{{ item.name }}</view>
+            <!-- 电梯在线状态 -->
+            <view class="item-status">
+              <wd-icon
+                :name="getItemOnline(item, 'icon')"
+                :size="px2rpx(16)"
+                :color="getItemOnline(item, 'color')"
+              ></wd-icon>
+              <text :class="['item-status-text', getItemOnline(item, 'class')]">
+                {{ getItemOnline(item, 'text') }}
+              </text>
+            </view>
             <view class="item-text">
               <wd-icon name="note" color="rgb(255, 176, 23)" :size="px2rpx(16)"></wd-icon>
               公司名称：{{ item.companyName }}
             </view>
             <view class="item-text">
+              <wd-icon name="star-on" color="rgb(255, 176, 23)" :size="px2rpx(16)"></wd-icon>
+              维保人：{{ item.realname }}
+            </view>
+            <view class="item-text">
               <wd-icon name="phone" color="rgb(255, 176, 23)" :size="px2rpx(16)"></wd-icon>
-              电梯数量：
-              <span>{{ item.elevatorCount }}</span>
+              维保人电话：{{ item.phone }}
             </view>
           </view>
-        </view>
-        <!-- 二级 -->
-        <view
-          v-if="currentLevel === LEVEL.SECOND"
-          class="card-item"
-          v-for="(item, idx) in SecondList"
-          :key="idx"
-          @click="ThreeClickItem(item)"
-        >
-          <view class="item-title">
-            {{ item.villageName }}
-            <wd-icon name="arrow-right" color="#999" :size="px2rpx(20)"></wd-icon>
-          </view>
-          <view class="item-text">
-            <wd-icon name="lenovo" color="rgb(255, 176, 23)" :size="px2rpx(16)"></wd-icon>
-            小区名称: {{ item.villageName }}
-          </view>
-          <view class="item-text">
-            <wd-icon name="read" color="rgb(255, 176, 23)" :size="px2rpx(16)"></wd-icon>
-            电梯数量: {{ item.elevatorCount }}
-          </view>
-        </view>
-        <!-- 三级 -->
-        <view
-          v-if="currentLevel === LEVEL.THIRD"
-          class="card-item"
-          v-for="(item, idx) in ThreeList"
-          :key="idx"
-          @click="handleClickItem(item)"
-        >
-          <view class="item-title">{{ item.name }}</view>
-          <!-- 电梯在线状态 -->
-          <view class="item-status">
-            <wd-icon
-              :name="getItemOnline(item, 'icon')"
-              :size="px2rpx(16)"
-              :color="getItemOnline(item, 'color')"
-            ></wd-icon>
-            <text :class="['item-status-text', getItemOnline(item, 'class')]">
-              {{ getItemOnline(item, 'text') }}
-            </text>
-          </view>
-          <view class="item-text">
-            <wd-icon name="note" color="rgb(255, 176, 23)" :size="px2rpx(16)"></wd-icon>
-            公司名称：{{ item.companyName }}
-          </view>
-          <view class="item-text">
-            <wd-icon name="star-on" color="rgb(255, 176, 23)" :size="px2rpx(16)"></wd-icon>
-            维保人：{{ item.realname }}
-          </view>
-          <view class="item-text">
-            <wd-icon name="phone" color="rgb(255, 176, 23)" :size="px2rpx(16)"></wd-icon>
-            维保人电话：{{ item.phone }}
-          </view>
-
-          <!-- <view class="elevator-count-container">
-            <text>电梯数量：</text>
-            <text class="elevator-count-number">{{ item.elevatorCount }}</text>
-          </view> -->
-        </view>
+        </template>
       </view>
     </view>
     <!-- 添加电梯按钮 -->
@@ -163,7 +171,7 @@ import { ILiftListResponse } from '@/pages-sub/service/lift/type'
 import { px2rpx } from '@/utils/tools'
 /* constant */
 import { COLOR_SECONDARY } from '@/common/constant'
-import { indexPage, liftMonitorPage, liftFilePage, liftEnterPage } from '@/common/pages'
+import { liftMonitorPage, liftFilePage, liftEnterPage } from '@/common/pages'
 
 const systemStore = useSystemStore()
 
@@ -188,7 +196,7 @@ onLoad((options) => {
 // 导航栏
 function handleClickBack() {
   systemStore.resetTabBarIdx()
-  uni.switchTab({ url: indexPage })
+  uni.navigateBack()
 }
 
 // 搜索电梯名称
@@ -384,12 +392,12 @@ $rpx200: px2rpx(200);
 // 添加电梯按钮容器样式
 .add-elevator-btn-container {
   position: fixed;
+  right: 0;
   bottom: 0;
   left: 0;
-  right: 0;
-  padding: $rpx-16;
   display: flex;
   justify-content: center;
+  padding: $rpx-16;
   background-color: white; // 根据需要设置背景色
   box-shadow: 0 $rpx-2 $rpx-4 rgba(0, 0, 0, 0.1); // 添加阴影
 }
@@ -397,16 +405,16 @@ $rpx200: px2rpx(200);
 // 添加电梯按钮样式
 .add-elevator-btn {
   display: flex;
+  gap: $rpx-8;
   align-items: center;
   justify-content: center;
-  gap: $rpx-8;
   width: 80%;
   height: $rpx-48;
-  background-color: $color-secondary;
-  color: white;
-  border-radius: $rpx-24;
   font-size: $rpx-16;
+  color: white;
+  background-color: $color-secondary;
   border: none;
+  border-radius: $rpx-24;
   box-shadow: 0 $rpx-4 $rpx-8 rgba(0, 122, 255, 0.2);
   transition: all 0.3s ease;
 
@@ -425,28 +433,28 @@ $rpx200: px2rpx(200);
     gap: $rpx-16;
     justify-content: flex-start;
     height: 100%;
+    padding-bottom: $rpx200;
     overflow: scroll;
     background: $color-white;
-    padding-bottom: $rpx200;
     border-radius: $rpx-20 $rpx-20 0 0;
     @extend %padding-base;
 
     .card-item-first {
       position: relative;
-      @extend %flex-column;
       gap: $rpx-6;
       justify-content: flex-start;
-      padding: $rpx-12 $rpx-16 $rpx-12 $rpx-14;
       height: $rpx150;
+      padding: $rpx-12 $rpx-16 $rpx-12 $rpx-14;
+      cursor: pointer;
       background: $color-white;
       border-color: $color-secondary;
       border-style: solid;
       border-width: $rpx-4 $rpx-1 $rpx-1 $rpx-3;
       border-radius: $rpx-20 $rpx-12 $rpx-20 $rpx-12;
       box-shadow: 0px $rpx-6 $rpx-20 0px $color-card-item-box-shadow;
-      cursor: pointer;
       // 添加过渡效果，让放大过程更平滑
       transition: transform 0.3s ease;
+      @extend %flex-column;
       // 鼠标悬停时放大 1.05 倍
       &:hover {
         transform: scale(1.05) translateX(10px); // 放大 1.05 倍并向右平移 10px
@@ -466,14 +474,14 @@ $rpx200: px2rpx(200);
       }
       .item-text {
         @extend %ellipsis;
+        margin-top: 26rpx;
+        margin-bottom: 8rpx; // 增加文本间距
         font-family: Lato;
         font-size: $rpx-16;
         font-weight: 400;
         color: rgb(88, 90, 102);
         text-align: left;
         letter-spacing: 0px;
-        margin-bottom: 8rpx; // 增加文本间距
-        margin-top: 26rpx;
       }
       // 鼠标悬停时放大 1.05 倍
       &:hover {
@@ -549,22 +557,54 @@ $rpx200: px2rpx(200);
 .item-title-container {
   display: flex;
   flex-direction: row;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
 }
 // 定义新的卡片样式类
 .new-card-style {
-  background-color: white; // 对应 bg-white
-  border-radius: 1rem; // 对应 rounded-xl，1rem 约等于 16px
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06); // 对应 shadow-md
   padding: 1.25rem; // 对应 p-5
   cursor: pointer; // 对应 cursor-pointer
+  background-color: white; // 对应 bg-white
   border: 1px solid #f3f4f6; // 对应 border border-gray-100
+  border-radius: 1rem; // 对应 rounded-xl，1rem 约等于 16px
+  box-shadow:
+    0 4px 6px -1px rgba(0, 0, 0, 0.1),
+    0 2px 4px -1px rgba(0, 0, 0, 0.06); // 对应 shadow-md
   transition: all 0.3s ease; // 对应 transition-all
 
   &:hover {
-    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04); // 对应 hover:shadow-xl
+    box-shadow:
+      0 20px 25px -5px rgba(0, 0, 0, 0.1),
+      0 10px 10px -5px rgba(0, 0, 0, 0.04); // 对应 hover:shadow-xl
     transform: translateY(-2px); // 对应 hover:-translate-y-0.5
+  }
+}
+// ===== 空状态 =====
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  gap: $rpx-12;
+  align-items: center;
+  justify-content: center;
+  padding: $rpx-80 $rpx-20;
+  background: $color-white;
+  border-radius: $rpx-16;
+
+  .empty-icon {
+    font-size: 80rpx;
+    line-height: 1.2;
+  }
+
+  .empty-title {
+    @extend %font-size-base;
+    margin-top: $rpx-4;
+    font-weight: 600;
+    color: $gray-90;
+  }
+
+  .empty-desc {
+    @extend %font-size-sm;
+    color: $gray-70;
   }
 }
 </style>

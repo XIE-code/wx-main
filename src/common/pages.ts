@@ -31,4 +31,6 @@ export const safetyWeeklyInspectionPage = '/pages-sub/safety/weekly-inspection/l
 export const safetyWeeklyInspectionCreatePage = '/pages-sub/safety/weekly-inspection/create' // 新建周排查
 export const safetyWeeklyInspectionDetailPage = '/pages-sub/safety/weekly-inspection/detail' // 周排查详情
 export const safetyMonthlySchedulePage = '/pages-sub/safety/monthly-schedule/list' // 月调度列表
+export const safetyMonthlyScheduleCreatePage = '/pages-sub/safety/monthly-schedule/create' // 新建月调度
 export const safetyMonthlyScheduleDetailPage = '/pages-sub/safety/monthly-schedule/detail' // 月调度详情
+export const propertyMaintenanceListPage = '/pages-sub/safety/maintenance/list' // 物业端维保计划查看

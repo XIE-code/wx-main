@@ -98,7 +98,8 @@
       "path": "pages/safety-index/index",
       "type": "page",
       "style": {
-        "navigationBarTitleText": "首页"
+        "navigationBarTitleText": "首页",
+        "navigationStyle": "custom"
       }
     },
     {
@@ -325,6 +326,22 @@
           "layout": "default",
           "style": {
             "navigationBarTitleText": "日管控"
+          }
+        },
+        {
+          "path": "safety/maintenance/list",
+          "type": "page",
+          "layout": "default",
+          "style": {
+            "navigationBarTitleText": "维保计划"
+          }
+        },
+        {
+          "path": "safety/monthly-schedule/create",
+          "type": "page",
+          "layout": "default",
+          "style": {
+            "navigationBarTitleText": "新建月调度"
           }
         },
         {

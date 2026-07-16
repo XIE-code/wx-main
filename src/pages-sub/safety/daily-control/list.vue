@@ -9,35 +9,77 @@
 
 <template>
   <wrapper paddingType="top" :backgroundColor="COLOR_SECONDARY">
+    <!-- 顶部导航 -->
     <view class="header">
       <view class="header-nav">
         <wd-icon name="arrow-left" @click="handleBack" :size="px2rpx(24)" color="white" />
         <view class="title">日管控</view>
       </view>
-      <view class="check-date">检查日期：{{ dashboard.checkDate || '—' }}</view>
+      <view class="check-date">
+        <view class="date-nav-btn" :class="{ disabled: !canGoPrev }" @tap.stop="changeDate(-1)">
+          <wd-icon name="arrow-left" :size="px2rpx(14)" color="rgba(255,255,255,0.9)" />
+        </view>
+        <picker
+          mode="date"
+          :value="selectedDate"
+          :start="minDate"
+          :end="today"
+          @change="onDatePickerChange"
+        >
+          <view class="date-picker-trigger">
+            <wd-icon name="calendar" :size="px2rpx(14)" color="rgba(255,255,255,0.8)" />
+            <text>检查日期：{{ selectedDate || '—' }}</text>
+            <wd-icon name="arrow-down" :size="px2rpx(12)" color="rgba(255,255,255,0.7)" />
+          </view>
+        </picker>
+        <view class="date-nav-btn" :class="{ disabled: !canGoNext }" @tap.stop="changeDate(1)">
+          <wd-icon name="arrow-right" :size="px2rpx(14)" color="rgba(255,255,255,0.9)" />
+        </view>
+      </view>
     </view>
 
+    <!-- 主要内容 -->
     <view class="scroll-box">
+      <!-- 统计卡片 -->
       <view class="summary-card">
         <view class="summary-item">
-          <text class="label">绑定电梯</text>
-          <text class="value">{{ dashboard.summary.elevatorTotal }}</text>
+          <view class="summary-icon total-icon">
+            <wd-icon name="home" :size="px2rpx(20)" color="#5B7FFF" />
+          </view>
+          <view class="summary-info">
+            <text class="label">绑定电梯</text>
+            <text class="value">{{ dashboard.summary.elevatorTotal }}</text>
+          </view>
         </view>
         <view class="summary-item">
-          <text class="label">已提交</text>
-          <text class="value done">{{ dashboard.summary.submittedCount }}</text>
+          <view class="summary-icon done-icon">
+            <wd-icon name="check-circle" :size="px2rpx(20)" color="#2ED573" />
+          </view>
+          <view class="summary-info">
+            <text class="label">已提交</text>
+            <text class="value done">{{ dashboard.summary.submittedCount }}</text>
+          </view>
         </view>
         <view class="summary-item">
-          <text class="label">未检</text>
-          <text class="value pending">{{ dashboard.summary.pendingCount }}</text>
+          <view class="summary-icon pending-icon">
+            <wd-icon name="clock" :size="px2rpx(20)" color="#FF9F43" />
+          </view>
+          <view class="summary-info">
+            <text class="label">未检</text>
+            <text class="value pending">
+              {{ (dashboard.summary.pendingCount || 0) + (dashboard.summary.draftCount || 0) }}
+            </text>
+          </view>
         </view>
-        <view class="summary-item">
-          <text class="label">草稿</text>
-          <text class="value draft">{{ dashboard.summary.draftCount }}</text>
+        <view class="summary-rate">
+          <view class="rate-bar">
+            <view class="rate-fill" :style="{ width: dashboard.summary.completionRate + '%' }" />
+          </view>
+          <text class="rate-text">完成率 {{ dashboard.summary.completionRate }}%</text>
         </view>
-        <view class="summary-rate">完成率 {{ dashboard.summary.completionRate }}%</view>
       </view>
 
+      <!-- 筛选标签 -->
       <view class="filter-tabs">
         <view
           v-for="tab in tabs"
@@ -45,31 +87,57 @@
           :class="['tab-item', activeFilter === tab.value ? 'active' : '']"
           @click="activeFilter = tab.value"
         >
-          {{ tab.label }}
+          <text class="tab-label">{{ tab.label }}</text>
+          <text v-if="activeFilter === tab.value" class="tab-indicator" />
         </view>
       </view>
 
-      <wd-status-tip
-        v-if="!loading && filteredElevators.length === 0"
-        type="content"
-        tip="暂无数据"
-      />
+      <!-- 加载状态 -->
+      <wd-loading v-if="loading" />
 
+      <!-- 空状态 -->
+      <view v-else-if="filteredElevators.length === 0" class="empty-state">
+        <wd-icon name="inbox" :size="px2rpx(48)" color="#D0D3E0" />
+        <text class="empty-text">暂无数据</text>
+      </view>
+
+      <!-- 列表 -->
       <view
         class="list-item"
         v-for="item in filteredElevators"
         :key="item.elevatorId"
         @click="goDetail(item)"
       >
-        <view class="item-top">
-          <text class="item-name">{{ item.elevatorName }}</text>
-          <text :class="['item-status', statusClass(item.checkStatus)]">
-            {{ DAILY_CHECK_STATUS_TEXT[item.checkStatus] }}
-          </text>
+        <view class="item-header">
+          <view class="item-name-wrapper">
+            <wd-icon name="home" :size="px2rpx(16)" color="#5B7FFF" />
+            <text class="item-name">{{ item.elevatorName }}</text>
+          </view>
+          <view :class="['item-status', statusClass(item.checkStatus)]">
+            <view class="status-dot" />
+            <text>{{ statusText(item.checkStatus) }}</text>
+          </view>
         </view>
-        <view v-if="item.villageName" class="item-sub">小区：{{ item.villageName }}</view>
-        <view class="item-sub">编号：{{ item.elevatorNumber }}</view>
-        <view class="item-sub">评价：{{ OVERALL_RESULT_TEXT[item.overallResult] }}</view>
+
+        <view v-if="item.villageName" class="item-row">
+          <wd-icon name="location" :size="px2rpx(14)" color="#A4B0BE" />
+          <text class="item-text">小区：{{ item.villageName }}</text>
+        </view>
+
+        <view class="item-row">
+          <wd-icon name="tag" :size="px2rpx(14)" color="#A4B0BE" />
+          <text class="item-text">编号：{{ item.elevatorNumber }}</text>
+        </view>
+
+        <view v-if="item.officerName" class="item-row">
+          <wd-icon name="user" :size="px2rpx(14)" color="#A4B0BE" />
+          <text class="item-text">安全员：{{ item.officerName }}</text>
+        </view>
+
+        <view class="item-row">
+          <wd-icon name="star" :size="px2rpx(14)" color="#A4B0BE" />
+          <text class="item-text">评价：{{ OVERALL_RESULT_TEXT[item.overallResult] }}</text>
+        </view>
       </view>
     </view>
   </wrapper>
@@ -85,19 +153,35 @@ import type {
   IDailyDashboardElevator,
   IDailyDashboardResponse,
 } from '@/service/safety/type'
-import { DAILY_CHECK_STATUS_TEXT, OVERALL_RESULT_TEXT } from '@/service/safety/type'
+import { OVERALL_RESULT_TEXT } from '@/service/safety/type'
 import { buildDailyCheckDetailUrl } from '@/service/safety/daily-check-url'
+import { useUserStore } from '@/store'
 import { onShow } from '@dcloudio/uni-app'
+import dayjs from 'dayjs'
+
+const userStore = useUserStore()
+
+/** role_type：1 主要负责人 / 2 安全总监 / 3 安全员 */
+const isDirectorRole = computed(() => {
+  const rt = userStore.userInfo.roleType
+  const roles = Array.isArray(rt)
+    ? rt.map(Number).filter((n) => !Number.isNaN(n))
+    : typeof rt === 'number' && !Number.isNaN(rt)
+      ? [rt]
+      : []
+  return roles.some((r) => r === 1 || r === 2)
+})
 
 const tabs = [
   { label: '全部', value: 'all' as const },
   { label: '未检', value: -1 as DailyCheckStatus },
-  { label: '草稿', value: 0 as DailyCheckStatus },
   { label: '已提交', value: 1 as DailyCheckStatus },
 ]
 
 type FilterValue = 'all' | DailyCheckStatus
 
+const today = dayjs().format('YYYY-MM-DD')
+const selectedDate = ref(today)
 const loading = ref(false)
 const activeFilter = ref<FilterValue>('all')
 const dashboard = reactive<IDailyDashboardResponse>({
@@ -112,22 +196,39 @@ const dashboard = reactive<IDailyDashboardResponse>({
   elevators: [],
 })
 
+const canGoNext = computed(() => selectedDate.value < today)
+/** 最多回溯一年 */
+const minDate = dayjs().subtract(1, 'year').format('YYYY-MM-DD')
+const canGoPrev = computed(() => selectedDate.value > minDate)
+
 const filteredElevators = computed(() => {
   if (activeFilter.value === 'all') return dashboard.elevators
+  if (activeFilter.value === -1) {
+    // 未检包含原草稿状态
+    return dashboard.elevators.filter((item) => item.checkStatus === -1 || item.checkStatus === 0)
+  }
   return dashboard.elevators.filter((item) => item.checkStatus === activeFilter.value)
 })
 
 const statusClass = (status: DailyCheckStatus) => {
-  if (status === 1) return 'done'
-  if (status === 0) return 'draft'
+  if (status === 1) return 'submitted'
   return 'pending'
 }
 
-const loadDashboard = async () => {
+const statusText = (status: DailyCheckStatus) => {
+  if (status === 1) return '已提交'
+  return '未检'
+}
+
+const loadDashboard = async (date?: string) => {
+  const requestDate = date || selectedDate.value || today
+  selectedDate.value = requestDate
   loading.value = true
   try {
-    const res = await postDailyDashboard()
+    const res = await postDailyDashboard({ checkDate: requestDate })
     Object.assign(dashboard, res)
+    // 以本地选择为准，避免接口回写当天日期覆盖选择
+    dashboard.checkDate = requestDate
   } catch {
     dashboard.elevators = []
   } finally {
@@ -135,24 +236,56 @@ const loadDashboard = async () => {
   }
 }
 
+const changeDate = (offset: number) => {
+  if (offset < 0 && !canGoPrev.value) return
+  if (offset > 0 && !canGoNext.value) return
+  const next = dayjs(selectedDate.value).add(offset, 'day').format('YYYY-MM-DD')
+  if (next > today || next < minDate) return
+  loadDashboard(next)
+}
+
+const onDatePickerChange = (e: { detail?: { value?: string } }) => {
+  const value = e?.detail?.value
+  if (!value || value === selectedDate.value) return
+  if (value > today || value < minDate) return
+  loadDashboard(value)
+}
+
 const handleBack = () => uni.navigateBack()
 
 const goDetail = (item: IDailyDashboardElevator) => {
+  // 负责人不可查看/代填未完成的日管控
+  if (isDirectorRole.value && item.checkStatus !== 1) {
+    uni.showToast({ title: '请等待安全员提交后再签名', icon: 'none' })
+    return
+  }
   if (item.checkStatus === 1) {
     if (!item.dailyCheckId) {
       uni.showToast({ title: '缺少日检记录ID', icon: 'none' })
       return
     }
   }
-  uni.navigateTo({ url: buildDailyCheckDetailUrl(item, dashboard.checkDate) })
+  uni.navigateTo({
+    url: buildDailyCheckDetailUrl(item, selectedDate.value || dashboard.checkDate),
+  })
 }
 
-onShow(() => loadDashboard())
+onShow(() => loadDashboard(selectedDate.value))
 </script>
 
 <style lang="scss" scoped>
+$primary: #5b7fff;
+$primary-light: #e8edff;
+$green: #2ed573;
+$orange: #ff9f43;
+$gray-50: #f7f8fc;
+$gray-60: #eaecf0;
+$gray-70: #8c8fa8;
+$gray-80: #6b6f8a;
+$gray-90: #3d405b;
+
 .header {
-  padding: $rpx-16 $rpx-24;
+  padding: $rpx-16 $rpx-24 $rpx-20;
   color: $color-white;
 
   .header-nav {
@@ -162,130 +295,310 @@ onShow(() => loadDashboard())
 
     .title {
       @extend %font-size-lg;
-      font-weight: 600;
+      font-weight: 700;
+      letter-spacing: 1px;
     }
   }
 
   .check-date {
-    @extend %font-size-sm;
+    display: flex;
+    gap: $rpx-10;
+    align-items: center;
+    justify-content: center;
     margin-top: $rpx-8;
-    opacity: 0.9;
+    opacity: 0.95;
+    @extend %font-size-sm;
+
+    .date-nav-btn {
+      @extend %flex-center;
+      width: $rpx-28;
+      height: $rpx-28;
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 50%;
+
+      &.disabled {
+        opacity: 0.35;
+      }
+    }
+
+    .date-picker-trigger {
+      display: flex;
+      gap: $rpx-6;
+      align-items: center;
+      padding: $rpx-4 $rpx-8;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: $rpx-8;
+    }
   }
 }
 
 .scroll-box {
   flex: 1;
   padding: $rpx-16;
+  margin-top: -$rpx-8;
   overflow: scroll;
-  background: #f5f5f5;
-  border-radius: $rpx-16 $rpx-16 0 0;
+  background: $gray-50;
+  border-radius: $rpx-20 $rpx-20 0 0;
 }
 
+// ===== 统计卡片 =====
 .summary-card {
-  display: flex;
-  flex-wrap: wrap;
-  gap: $rpx-12;
-  padding: $rpx-16;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: $rpx-10;
+  padding: $rpx-14;
   margin-bottom: $rpx-16;
   background: $color-white;
-  border-radius: $rpx-8;
+  border-radius: $rpx-16;
+  box-shadow: 0 2px 12px rgba(91, 127, 255, 0.08);
 
   .summary-item {
-    @extend %flex-column;
-    gap: $rpx-4;
-    width: calc(50% - $rpx-6);
+    display: flex;
+    gap: $rpx-10;
+    align-items: center;
+    padding: $rpx-10 $rpx-12;
+    background: $gray-50;
+    border-radius: $rpx-12;
+    transition: all 0.2s;
 
-    .label {
-      @extend %font-size-sm;
-      color: $color-gray-70;
+    &:active {
+      transform: scale(0.97);
     }
 
-    .value {
-      @extend %font-size-lg;
-      font-weight: 600;
+    .summary-icon {
+      @extend %flex-center;
+      flex-shrink: 0;
+      width: $rpx-36;
+      height: $rpx-36;
+      border-radius: $rpx-10;
 
-      &.done {
-        color: $color-green;
+      &.total-icon {
+        background: rgba(91, 127, 255, 0.12);
+      }
+      &.done-icon {
+        background: rgba(46, 213, 115, 0.12);
+      }
+      &.pending-icon {
+        background: rgba(255, 159, 67, 0.12);
+      }
+    }
+
+    .summary-info {
+      flex: 1;
+      min-width: 0;
+
+      .label {
+        display: block;
+        line-height: 1.3;
+        color: $gray-70;
+        @extend %font-size-xs;
       }
 
-      &.pending {
-        color: $color-secondary;
-      }
+      .value {
+        display: block;
+        font-weight: 700;
+        line-height: 1.4;
+        color: $gray-90;
+        @extend %font-size-lg;
 
-      &.draft {
-        color: $color-primary;
+        &.done {
+          color: $green;
+        }
+        &.pending {
+          color: $orange;
+        }
       }
     }
   }
 
   .summary-rate {
-    width: 100%;
-    @extend %font-size-sm;
-    padding-top: $rpx-8;
-    color: $color-gray-90;
-    border-top: $rpx-1 solid $color-border;
-  }
-}
+    grid-column: 1 / -1;
+    padding-top: $rpx-10;
+    margin-top: $rpx-4;
+    border-top: 1px solid $gray-60;
 
-.filter-tabs {
-  @extend %flex-center;
-  flex-wrap: wrap;
-  gap: $rpx-8;
-  margin-bottom: $rpx-16;
+    .rate-bar {
+      width: 100%;
+      height: $rpx-6;
+      overflow: hidden;
+      background: $gray-60;
+      border-radius: $rpx-3;
 
-  .tab-item {
-    @extend %font-size-sm;
-    padding: $rpx-8 $rpx-16;
-    color: $color-gray-70;
-    background: $color-white;
-    border-radius: $rpx-16;
+      .rate-fill {
+        height: 100%;
+        background: linear-gradient(90deg, #5b7fff, #7b93ff);
+        border-radius: $rpx-3;
+        transition: width 0.6s ease;
+      }
+    }
 
-    &.active {
-      color: $color-white;
-      background: $color-primary;
+    .rate-text {
+      display: block;
+      margin-top: $rpx-6;
+      font-weight: 500;
+      color: $gray-80;
+      text-align: right;
+      @extend %font-size-sm;
     }
   }
 }
 
+// ===== 筛选标签 =====
+.filter-tabs {
+  display: flex;
+  gap: $rpx-6;
+  padding: $rpx-4;
+  margin-bottom: $rpx-14;
+  background: $color-white;
+  border-radius: $rpx-14;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+
+  .tab-item {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    padding: $rpx-10 $rpx-4;
+    font-weight: 500;
+    color: $gray-70;
+    cursor: pointer;
+    border-radius: $rpx-10;
+    transition: all 0.3s;
+    @extend %font-size-sm;
+
+    .tab-label {
+      position: relative;
+      z-index: 1;
+    }
+
+    .tab-indicator {
+      position: absolute;
+      bottom: $rpx-4;
+      left: 50%;
+      width: $rpx-20;
+      height: $rpx-3;
+      background: $primary;
+      border-radius: $rpx-2;
+      transition: all 0.3s;
+      transform: translateX(-50%);
+    }
+
+    &.active {
+      font-weight: 600;
+      color: $primary;
+      background: $primary-light;
+    }
+
+    &:active:not(.active) {
+      background: $gray-50;
+    }
+  }
+}
+
+// ===== 空状态 =====
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  gap: $rpx-12;
+  align-items: center;
+  justify-content: center;
+  padding: $rpx-60 $rpx-20;
+
+  .empty-text {
+    @extend %font-size-sm;
+    color: $gray-70;
+    text-align: center;
+  }
+}
+
+// ===== 列表卡片 =====
 .list-item {
   @extend %flex-column;
-  gap: $rpx-4;
+  gap: $rpx-6;
   padding: $rpx-16;
   margin-bottom: $rpx-12;
   background: $color-white;
-  border-radius: $rpx-8;
+  border: 1px solid transparent;
+  border-radius: $rpx-16;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+  transition: all 0.2s;
 
-  .item-top {
+  &:active {
+    border-color: $primary-light;
+    box-shadow: 0 4px 16px rgba(91, 127, 255, 0.12);
+    transform: scale(0.99);
+  }
+
+  .item-header {
     @extend %flex-between;
     gap: $rpx-8;
+    margin-bottom: $rpx-2;
 
-    .item-name {
+    .item-name-wrapper {
+      display: flex;
       flex: 1;
-      @extend %font-size-base;
-      font-weight: 600;
+      gap: $rpx-6;
+      align-items: center;
+      min-width: 0;
+
+      .item-name {
+        @extend %font-size-base;
+        overflow: hidden;
+        font-weight: 600;
+        color: $gray-90;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
     }
 
     .item-status {
+      display: flex;
       flex-shrink: 0;
-      @extend %font-size-sm;
+      gap: $rpx-4;
+      align-items: center;
+      padding: $rpx-4 $rpx-10;
+      font-weight: 500;
+      border-radius: $rpx-12;
+      @extend %font-size-xs;
+
+      .status-dot {
+        flex-shrink: 0;
+        width: $rpx-6;
+        height: $rpx-6;
+        border-radius: 50%;
+      }
 
       &.pending {
-        color: $color-secondary;
+        color: $orange;
+        background: rgba(255, 159, 67, 0.1);
+        .status-dot {
+          background: $orange;
+        }
       }
 
-      &.draft {
-        color: $color-primary;
-      }
-
-      &.done {
-        color: $color-green;
+      &.submitted {
+        color: $green;
+        background: rgba(46, 213, 115, 0.1);
+        .status-dot {
+          background: $green;
+        }
       }
     }
   }
 
-  .item-sub {
-    @extend %font-size-sm;
-    color: $color-gray-70;
+  .item-row {
+    display: flex;
+    gap: $rpx-6;
+    align-items: center;
+
+    .item-text {
+      @extend %font-size-xs;
+      overflow: hidden;
+      color: $gray-70;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
   }
 }
 </style>

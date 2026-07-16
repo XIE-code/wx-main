@@ -27,6 +27,8 @@ export const maintenanceSignatureCheckShareApi = '/MaintShare/signature_check_sh
 /** 分享场景维保明细 */
 export const maintenanceMainProjectShareApi = '/MaintShare/get_main_project_share'
 export const maintenanceListApi = '/maint/main_order' // 维保工单列表
+/** 物业端维保工单列表（按74号令绑定电梯） */
+export const propertyMaintenanceListApi = '/maint/property_main_order'
 export const maintenanceFaultListApi = '/maint/fault_order' // 维保工单列表
 export const maintenanceSignInApi = '/maint/sign_in' // 维保签到
 export const maintenanceCalibrateAddressApi = '/maint/calibrate_address' // 电梯经纬度校准（当前定位上传）
@@ -67,12 +69,30 @@ export const safetyGetDailyDetailApi = '/safety/getDailyDetail'
 export const safetyWeeklyInspectionListApi = '/safetyWeekly/getList'
 /** 物业安全员 - 新建周排查草稿 */
 export const safetyWeeklyInspectionCreateDraftApi = '/safetyWeekly/createDraft'
+/** 保存周排查报告（编辑内容） */
+export const safetyWeeklyInspectionSaveApi = '/safetyWeekly/save'
+/** 提交周排查报告 */
+export const safetyWeeklyInspectionSubmitApi = '/safetyWeekly/submit'
 /** 物业安全员 - 周排查详情 */
 export const safetyWeeklyInspectionDetailApi = '/safetyWeekly/getDetail'
-export const safetyWeeklyInspectionSubmitApi = '/safety/weekly_inspection_submit'
-/** 物业安全员 - 月调度 */
-export const safetyMonthlyScheduleListApi = '/safety/monthly_schedule_list'
-export const safetyMonthlyScheduleDetailApi = '/safety/monthly_schedule_detail'
-export const safetyMonthlyScheduleSubmitApi = '/safety/monthly_schedule_submit'
-/** 物业安全员 - 待办汇总（可选，无则前端聚合三个 list） */
-export const safetyTodoListApi = '/safety/todo_list'
+/** 物业安全员 - 周排查隐患处理 */
+export const safetyWeeklyHandleHazardApi = '/safetyWeekly/handleHazard'
+
+/** 物业安全员 - 月调度纪要列表 */
+export const safetyMonthlyScheduleListApi = '/safetyMonthly/getList'
+/** 物业安全员 - 月调度纪要详情 */
+export const safetyMonthlyScheduleDetailApi = '/safetyMonthly/getDetail'
+/** 物业安全员 - 新建月调度草稿 */
+export const safetyMonthlyScheduleCreateDraftApi = '/safetyMonthly/createDraft'
+/** 物业安全员 - 自动汇总月调度 */
+export const safetyMonthlyScheduleAutoFillApi = '/safetyMonthly/autoFill'
+/** 物业安全员 - 保存月调度纪要 */
+export const safetyMonthlyScheduleSaveApi = '/safetyMonthly/save'
+/** 物业安全员 - 提交月调度纪要 */
+export const safetyMonthlyScheduleSubmitApi = '/safetyMonthly/submit'
+/** 物业安全员 - 主要负责人签名确认 */
+export const safetyMonthlySchedulePrincipalSignApi = '/safetyMonthly/principalSign'
+/** 物业安全员 - 导出月调度会议纪要 */
+export const safetyMonthlyScheduleExportApi = '/safetyMonthly/exportMeeting'
+/** 物业安全员 - 月调度与培训待办提醒 */
+export const safetyMonthlyScheduleRemindersApi = '/safetyMonthly/getReminders'

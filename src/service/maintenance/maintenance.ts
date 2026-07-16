@@ -1,5 +1,6 @@
 import {
   maintenanceListApi,
+  propertyMaintenanceListApi,
   maintenanceDetailApi,
   maintenanceSignInApi,
   maintenanceSignatureApi,
@@ -16,6 +17,7 @@ import {
 import { http } from '@/utils/http'
 import {
   IMaintenanceListParams,
+  IPropertyMaintenanceListParams,
   IMaintenanceListResponse,
   IMaintenanceDetailParams,
   IMaintenanceDetailResponse,
@@ -42,6 +44,18 @@ import {
 /* 维修列表 */
 export const postMaintenanceList = (params: IMaintenanceListParams) => {
   return http.post<IMaintenanceListResponse>(maintenanceListApi, params)
+}
+
+/** 物业端维保工单列表（按74号令绑定电梯） */
+export const postPropertyMaintenanceList = (params: IPropertyMaintenanceListParams) => {
+  const body: Record<string, unknown> = {
+    limit: params.limit,
+    page: params.page,
+  }
+  if (params.time) body.time = params.time
+  if (params.type) body.type = params.type
+  if (params.villageId) body.village_id = params.villageId
+  return http.post<IMaintenanceListResponse>(propertyMaintenanceListApi, body)
 }
 
 /* 维修详情 */

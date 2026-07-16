@@ -70,11 +70,6 @@ export interface ISafetyTodoItem {
   detailPath: string
 }
 
-export interface ISafetyTodoListResponse {
-  list: ISafetyTodoItem[]
-  total?: number
-}
-
 export interface ISafetyStatsResponse {
   dailyPending?: number
   weeklyPending?: number
@@ -161,13 +156,20 @@ export const WEEKLY_HAZARD_LEVEL_TEXT: Record<WeeklyHazardLevel, string> = {
   2: '重大隐患',
 }
 
-/** 周排查关联隐患状态：0 未闭环，1 已闭环 */
-export type WeeklyHazardStatus = 0 | 1
+/** 周排查关联隐患状态：0 未整改，1 整改中，2 已闭环 */
+export type WeeklyHazardStatus = 0 | 1 | 2
 
 export const WEEKLY_HAZARD_STATUS_TEXT: Record<WeeklyHazardStatus, string> = {
-  0: '未闭环',
-  1: '已闭环',
+  0: '未整改',
+  1: '整改中',
+  2: '已闭环',
 }
+
+export const WEEKLY_HAZARD_STATUS_OPTIONS: Array<{ value: WeeklyHazardStatus; label: string }> = [
+  { value: 0, label: '未整改' },
+  { value: 1, label: '整改中' },
+  { value: 2, label: '已闭环' },
+]
 
 export interface IWeeklyReportDetail {
   id: number
@@ -213,9 +215,30 @@ export interface IWeeklyReportHazard {
   description?: string
   rectifyUserName?: string
   planDeadline?: string | null
+  rectifyMeasure?: string
   status?: WeeklyHazardStatus
   sortOrder?: number
   addTime?: number
+}
+
+/** 周排查隐患处理 handleHazard */
+export interface IWeeklyHandleHazardParams {
+  id: number
+  status?: WeeklyHazardStatus
+  rectify_user_name?: string
+  /** Y-m-d，传空字符串可清空 */
+  plan_deadline?: string
+  rectify_measure?: string
+}
+
+export interface IWeeklyHandleHazardResponse {
+  id: number
+  hazard_id?: number
+  status?: WeeklyHazardStatus
+  message?: string
+  content?: string
+  msg?: string
+  code?: string
 }
 
 export interface IWeeklyMaintainSupervise {
@@ -264,6 +287,8 @@ export interface IDailyDashboardElevator {
   elevatorNumber: number
   villageId?: number
   villageName?: string
+  /** 负责安全员名称（接口 officer_name） */
+  officerName?: string
   dailyCheckId: number
   checkStatus: DailyCheckStatus
   overallResult: OverallResult
@@ -431,4 +456,158 @@ export interface ISaveDailyDraftParams {
 
 export interface ISaveDailyDraftResponse {
   id?: number
+}
+
+/** 周排查报告保存参数 */
+export interface IWeeklyReportSaveParams {
+  id: number
+  summary?: string
+  risk_analysis?: string
+  next_plan?: string
+  director_user_id?: number
+  director_sign_url?: string
+}
+
+/** 周排查报告保存响应 */
+export interface IWeeklyReportSaveResponse {
+  id: number
+}
+
+/** 月调度纪要状态：0 草稿，1 已提交，2 已签名 */
+export type MonthlyMeetingStatus = 0 | 1 | 2
+
+export const MONTHLY_MEETING_STATUS_TEXT: Record<MonthlyMeetingStatus, string> = {
+  0: '草稿',
+  1: '已提交',
+  2: '已签名',
+}
+
+export interface IMonthlyMeetingListParams {
+  villageId?: number
+  year?: number
+}
+
+/** 运行统计 */
+export interface IMonthlyRunStats {
+  elevatorTotal?: number
+  normalCount?: number
+  hazardCount?: number
+  stoppedCount?: number
+  [key: string]: unknown
+}
+
+/** 隐患治理统计 */
+export interface IMonthlyHazardStats {
+  total?: number
+  majorCount?: number
+  generalCount?: number
+  closedCount?: number
+  pendingCount?: number
+  [key: string]: unknown
+}
+
+/** 维保评价 */
+export interface IMonthlyMaintainReview {
+  score?: number | string
+  comment?: string
+  content?: string
+  issues?: string
+  [key: string]: unknown
+}
+
+/** 参会人员 */
+export interface IMonthlyParticipant {
+  name?: string
+  role?: string
+  userId?: number
+  [key: string]: unknown
+}
+
+/** 会议决议 / 下月重点 */
+export interface IMonthlyTextItem {
+  content?: string
+  title?: string
+  [key: string]: unknown
+}
+
+export interface IMonthlyMeetingListItem {
+  id: number
+  companyId?: number
+  villageId?: number
+  villageName?: string
+  meetingNo?: string
+  year?: number
+  month?: number
+  meetingTime?: number
+  location?: string
+  hostUserId?: number
+  recorderUserId?: number
+  status: MonthlyMeetingStatus
+  principalSignUrl?: string
+  participants?: IMonthlyParticipant[] | string[] | null
+  runStats?: IMonthlyRunStats
+  hazardStats?: IMonthlyHazardStats
+  maintainReview?: IMonthlyMaintainReview
+  resolutions?: IMonthlyTextItem[] | string[]
+  nextFocus?: IMonthlyTextItem[] | string[]
+  summary?: string
+  createdBy?: number
+  submitTime?: number
+  signTime?: number
+  addTime?: number
+  updateTime?: number
+}
+
+export interface IMonthlyMeetingListResponse {
+  list: IMonthlyMeetingListItem[]
+}
+
+export interface IMonthlyCreateDraftParams {
+  villageId: number
+  year?: number
+  month?: number
+}
+
+export interface IMonthlyCreateDraftResponse {
+  id: number
+}
+
+export interface IMonthlyMeetingDetail extends IMonthlyMeetingListItem {
+  isDel?: number
+}
+
+export interface IMonthlyMeetingDetailParams {
+  id: number
+}
+
+export interface IMonthlyMeetingDetailResponse {
+  meeting: IMonthlyMeetingDetail
+}
+
+export interface IMonthlyMeetingSaveParams {
+  id: number
+  meeting_time?: number
+  location?: string
+  host_user_id?: number
+  recorder_user_id?: number
+  summary?: string
+  participants?: IMonthlyParticipant[] | string[]
+  run_stats?: IMonthlyRunStats
+  hazard_stats?: IMonthlyHazardStats
+  maintain_review?: IMonthlyMaintainReview
+  resolutions?: IMonthlyTextItem[] | string[]
+  next_focus?: IMonthlyTextItem[] | string[]
+}
+
+export interface IMonthlyMeetingSaveResponse {
+  id: number
+}
+
+export interface IMonthlyPrincipalSignParams {
+  id: number
+  principal_sign_url: string
+}
+
+export interface IMonthlyExportResponse {
+  fileUrl: string
 }

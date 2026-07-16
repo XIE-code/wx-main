@@ -5,6 +5,15 @@ export interface IMaintenanceListParams {
   page: number // 当前页
 }
 
+/** 物业端维保工单列表请求参数 */
+export interface IPropertyMaintenanceListParams {
+  time?: string // 维保日期，支持 Y-m-d 或 Y-m
+  type?: 1 | 2 | 3 // 维保状态：1待维保 2已维保 3进行中
+  villageId?: number // 小区ID，按绑定电梯收窄
+  limit: number
+  page: number
+}
+
 /* 维修状态类型 */
 export type isMaintainType = 1 | 2 | 3 | 4
 
@@ -16,8 +25,9 @@ export interface IMaintenanceItem {
   elevatorNumber: string // 电梯编码
   registerCode: string // 电梯注册码
   isMaintain: isMaintainType // 维保状态 1：待维保， 2：已维保 ：3：进行中：4：逾期签到
-  isMaintainTan: isMaintainType // 提交维保记录 1：待维保， 2：已维保 ：3：进行中：4：逾期签到
+  isMaintainTan: 0 | 1 // 提交维保记录，0：未提交，1：已提交
   maintType?: string // 维保类型
+  maintTime?: string // 维保日期 Y-m-d
 }
 
 /* 维修列表返回类型 */

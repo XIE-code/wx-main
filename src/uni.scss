@@ -68,6 +68,7 @@ $rpx-25: px2rpx(25);
 $rpx-28: px2rpx(28);
 
 $rpx-32: px2rpx(32);
+$rpx-36: px2rpx(36);
 $rpx-48: px2rpx(48);
 $rpx-64: px2rpx(64);
 
@@ -75,9 +76,11 @@ $rpx-30: px2rpx(30);
 $rpx-40: px2rpx(40);
 $rpx-50: px2rpx(50);
 $rpx-60: px2rpx(60);
-
+$rpx-70: px2rpx(70);
+$rpx-72: px2rpx(72);
 $rpx-80: px2rpx(80);
 $rpx-90: px2rpx(90);
+$rpx-120: px2rpx(120);
 
 /* 颜色变量 */
 
@@ -97,6 +100,15 @@ $color-title: rgb(38, 38, 38);
 $color-card-head: rgb(52, 52, 52);
 $color-gray-90: rgb(52, 52, 52);
 $color-gray-70: rgb(148, 148, 148);
+$gray-50: #f7f8fc;
+$gray-60: #eaecf0;
+$gray-70: #8c8fa8;
+$gray-80: #6b6f8a;
+$gray-90: #3d405b;
+$primary: #ff9f43;
+$primary-light: #fff3e0;
+$green: #2ed573;
+$red: #ff6b6b;
 
 $color-bg-red: rgb(235, 77, 87);
 $color-bg-red-50: rgba(235, 77, 87, 0.5);

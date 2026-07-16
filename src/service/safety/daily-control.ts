@@ -21,7 +21,9 @@ import type {
 
 /** 日管控看板（绑定电梯） */
 export const postDailyDashboard = (params?: IDailyDashboardParams) => {
-  return http.post<IDailyDashboardResponse>(safetyDailyDashboardApi, params ?? {})
+  const data: Record<string, string> = {}
+  if (params?.checkDate) data.check_date = params.checkDate
+  return http.post<IDailyDashboardResponse>(safetyDailyDashboardApi, data)
 }
 
 /** 获取生效中的日管控清单 */
