@@ -24,16 +24,18 @@
             <text class="text">日管控待办</text>
             <text class="number">{{ stats.dailyPending ?? 0 }}</text>
           </view>
-          <view class="separator"></view>
-          <view class="stat-item">
-            <text class="text">周排查待办</text>
-            <text class="number">{{ stats.weeklyPending ?? 0 }}</text>
-          </view>
-          <view class="separator"></view>
-          <view class="stat-item">
-            <text class="text">月调度待办</text>
-            <text class="number">{{ stats.monthlyPending ?? 0 }}</text>
-          </view>
+          <template v-if="!isSafetyOfficerRole">
+            <view class="separator"></view>
+            <view class="stat-item">
+              <text class="text">周排查待办</text>
+              <text class="number">{{ stats.weeklyPending ?? 0 }}</text>
+            </view>
+            <view class="separator"></view>
+            <view class="stat-item">
+              <text class="text">月调度待办</text>
+              <text class="number">{{ stats.monthlyPending ?? 0 }}</text>
+            </view>
+          </template>
         </view>
       </view>
 
@@ -64,8 +66,8 @@
           <view class="schedule-title-wrapper">
             <text class="schedule-icon">📌</text>
             <text class="schedule-title">近期待办</text>
-            <text v-if="todoPreview.length > 0" class="schedule-badge">
-              {{ todoPreview.length }}
+            <text v-if="todoTotal > 0" class="schedule-badge">
+              {{ todoTotal }}
             </text>
           </view>
           <text class="schedule-more" @click="goTodo">查看全部 →</text>
@@ -118,6 +120,10 @@ import {
   safetyTodoPage,
   propertyMaintenanceListPage,
 } from '@/common/pages'
+import {
+  getSafetyTodoModules,
+  isSafetyOfficerRole as checkSafetyOfficerRole,
+} from '@/common/safety-role'
 import { useUserStore, useSystemStore } from '@/store'
 import { fetchSafetyStats, fetchSafetyTodoList } from '@/service/safety/todo'
 import type { ISafetyStatsResponse, ISafetyTodoItem } from '@/service/safety/type'
@@ -135,14 +141,24 @@ const stats = reactive<ISafetyStatsResponse>({
   monthlyPending: 0,
 })
 const todoPreview = ref<ISafetyTodoItem[]>([])
+const todoTotal = ref(0)
 
-const moduleList = reactive([
+/** 物业端角色为安全员（不含主要负责人/安全总监）时，不展示周排查、月调度 */
+const isSafetyOfficerRole = computed(() => checkSafetyOfficerRole(userStore.userInfo.roleType))
+
+const allModuleList = [
   { id: 1, name: '日管控', url: gridStatic.dailyControl, path: safetyDailyControlPage },
   { id: 2, name: '周排查', url: gridStatic.weeklyInspection, path: safetyWeeklyInspectionPage },
   { id: 3, name: '月调度', url: gridStatic.monthlySchedule, path: safetyMonthlySchedulePage },
   { id: 4, name: '维保计划', url: gridStatic.maintenance, path: propertyMaintenanceListPage },
   { id: 5, name: '电梯档案', url: gridStatic.file, path: liftListPage + '?flag=file' },
-])
+]
+
+const moduleList = computed(() =>
+  isSafetyOfficerRole.value
+    ? allModuleList.filter((item) => item.id !== 2 && item.id !== 3)
+    : allModuleList,
+)
 
 const getModuleTypeClass = (type: string) => {
   const map: Record<string, string> = {
@@ -154,8 +170,13 @@ const getModuleTypeClass = (type: string) => {
 }
 
 const loadData = async () => {
-  const [statsRes, todoList] = await Promise.all([fetchSafetyStats(), fetchSafetyTodoList()])
+  const modules = getSafetyTodoModules(userStore.userInfo.roleType)
+  const [statsRes, todoList] = await Promise.all([
+    fetchSafetyStats({ modules }),
+    fetchSafetyTodoList({ modules }),
+  ])
   Object.assign(stats, statsRes)
+  todoTotal.value = todoList.length
   todoPreview.value = todoList.slice(0, 5)
 }
 

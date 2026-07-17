@@ -15,7 +15,7 @@
         <text class="header-title">待办事项</text>
         <text class="header-count">{{ todoList.length }}</text>
       </view>
-      <text class="header-sub">日管控 / 周排查 / 月调度</text>
+      <text class="header-sub">{{ headerSub }}</text>
     </view>
 
     <!-- 内容 -->
@@ -84,7 +84,8 @@
 import xmTabbar from '@/components/xm-tabbar/xm-tabbar.vue'
 import Wrapper from '@/layouts/wrapper.vue'
 import { px2rpx } from '@/utils/tools'
-import { useSystemStore } from '@/store'
+import { getSafetyTodoModules, isSafetyOfficerRole } from '@/common/safety-role'
+import { useSystemStore, useUserStore } from '@/store'
 import { fetchSafetyTodoList } from '@/service/safety/todo'
 import type { ISafetyTodoItem } from '@/service/safety/type'
 import { onShow } from '@dcloudio/uni-app'
@@ -92,8 +93,13 @@ import { onShow } from '@dcloudio/uni-app'
 defineOptions({ name: 'SafetyTodo' })
 
 const systemStore = useSystemStore()
+const userStore = useUserStore()
 const todoList = ref<ISafetyTodoItem[]>([])
 const loading = ref(false)
+
+const headerSub = computed(() =>
+  isSafetyOfficerRole(userStore.userInfo.roleType) ? '日管控' : '日管控 / 周排查 / 月调度',
+)
 
 const getModuleClass = (type: string) => {
   const map: Record<string, string> = {
@@ -107,7 +113,9 @@ const getModuleClass = (type: string) => {
 const loadList = async () => {
   loading.value = true
   try {
-    todoList.value = await fetchSafetyTodoList()
+    todoList.value = await fetchSafetyTodoList({
+      modules: getSafetyTodoModules(userStore.userInfo.roleType),
+    })
   } catch {
     todoList.value = []
   } finally {

@@ -1,4 +1,5 @@
 import { safetyWeeklyInspectionDetailPage, safetyMonthlyScheduleDetailPage } from '@/common/pages'
+import type { SafetyTodoModule } from '@/common/safety-role'
 import { postDailyDashboard } from './daily-control'
 import { buildDailyCheckDetailUrl } from './daily-check-url'
 import { postWeeklyInspectionList } from './weekly-inspection'
@@ -74,30 +75,38 @@ async function fetchDailyPendingTodos(): Promise<ISafetyTodoItem[]> {
   }
 }
 
+async function fetchWeeklyPendingTodos(): Promise<ISafetyTodoItem[]> {
+  try {
+    const res = await postWeeklyInspectionList({ year: new Date().getFullYear() })
+    return (res.list || [])
+      .filter((item) => item.status === 0)
+      .map((item) => mapWeeklyToTodoItem(item))
+  } catch {
+    return []
+  }
+}
+
+async function fetchMonthlyPendingTodos(): Promise<ISafetyTodoItem[]> {
+  try {
+    const res = await postMonthlyScheduleList({ year: new Date().getFullYear() })
+    return (res.list || [])
+      .filter((item) => item.status === 0 || item.status === 1)
+      .map((item) => mapMonthlyToTodoItem(item))
+  } catch {
+    return []
+  }
+}
+
 /** 前端聚合日管控 / 周排查 / 月调度待办 */
-export async function fetchSafetyTodoList(): Promise<ISafetyTodoItem[]> {
+export async function fetchSafetyTodoList(options?: {
+  modules?: SafetyTodoModule[]
+}): Promise<ISafetyTodoItem[]> {
+  const modules = new Set(options?.modules ?? ['daily', 'weekly', 'monthly'])
+
   const [dailyTodos, weeklyTodos, monthlyTodos] = await Promise.all([
-    fetchDailyPendingTodos(),
-    (async () => {
-      try {
-        const res = await postWeeklyInspectionList({ year: new Date().getFullYear() })
-        return (res.list || [])
-          .filter((item) => item.status === 0)
-          .map((item) => mapWeeklyToTodoItem(item))
-      } catch {
-        return [] as ISafetyTodoItem[]
-      }
-    })(),
-    (async () => {
-      try {
-        const res = await postMonthlyScheduleList({ year: new Date().getFullYear() })
-        return (res.list || [])
-          .filter((item) => item.status === 0 || item.status === 1)
-          .map((item) => mapMonthlyToTodoItem(item))
-      } catch {
-        return [] as ISafetyTodoItem[]
-      }
-    })(),
+    modules.has('daily') ? fetchDailyPendingTodos() : Promise.resolve([] as ISafetyTodoItem[]),
+    modules.has('weekly') ? fetchWeeklyPendingTodos() : Promise.resolve([] as ISafetyTodoItem[]),
+    modules.has('monthly') ? fetchMonthlyPendingTodos() : Promise.resolve([] as ISafetyTodoItem[]),
   ])
 
   return [...dailyTodos, ...weeklyTodos, ...monthlyTodos].sort((a, b) =>
@@ -106,7 +115,10 @@ export async function fetchSafetyTodoList(): Promise<ISafetyTodoItem[]> {
 }
 
 /** 首页统计：各模块待处理数量 */
-export async function fetchSafetyStats(): Promise<ISafetyStatsResponse> {
+export async function fetchSafetyStats(options?: {
+  modules?: SafetyTodoModule[]
+}): Promise<ISafetyStatsResponse> {
+  const modules = new Set(options?.modules ?? ['daily', 'weekly', 'monthly'])
   const stats: ISafetyStatsResponse = {
     dailyPending: 0,
     weeklyPending: 0,
@@ -115,6 +127,7 @@ export async function fetchSafetyStats(): Promise<ISafetyStatsResponse> {
 
   await Promise.all([
     (async () => {
+      if (!modules.has('daily')) return
       try {
         const res = await postDailyDashboard()
         stats.dailyPending = (res.summary?.pendingCount ?? 0) + (res.summary?.draftCount ?? 0)
@@ -123,6 +136,7 @@ export async function fetchSafetyStats(): Promise<ISafetyStatsResponse> {
       }
     })(),
     (async () => {
+      if (!modules.has('weekly')) return
       try {
         const res = await postWeeklyInspectionList({ year: new Date().getFullYear() })
         stats.weeklyPending = (res.list || []).filter((item) => item.status === 0).length
@@ -131,6 +145,7 @@ export async function fetchSafetyStats(): Promise<ISafetyStatsResponse> {
       }
     })(),
     (async () => {
+      if (!modules.has('monthly')) return
       try {
         const res = await postMonthlyScheduleList({ year: new Date().getFullYear() })
         stats.monthlyPending = (res.list || []).filter(
