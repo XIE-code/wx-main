@@ -109,9 +109,60 @@
             <wd-icon name="check-circle" :size="px2rpx(18)" color="#2ED573" />
             <text class="section-title">维保评价</text>
           </view>
-          <view v-if="maintainReviewText" class="content-value pre-wrap">
-            {{ maintainReviewText }}
-          </view>
+          <template v-if="hasMaintainReview">
+            <view class="stats-grid">
+              <view class="stat-item">
+                <text class="stat-label">工单总数</text>
+                <text class="stat-value">{{ maintainReviewTotal }}</text>
+              </view>
+              <view class="stat-item">
+                <text class="stat-label">已完成</text>
+                <text class="stat-value normal">{{ maintainReviewCompleted }}</text>
+              </view>
+              <view class="stat-item">
+                <text class="stat-label">待维保</text>
+                <text class="stat-value hazard">{{ maintainReviewPending }}</text>
+              </view>
+              <view class="stat-item">
+                <text class="stat-label">完成率</text>
+                <text class="stat-value">{{ maintainReviewRate }}</text>
+              </view>
+            </view>
+
+            <view v-if="maintainBills.length" class="bill-list">
+              <view class="bill-list-header">
+                <text class="bill-list-title">维保工单（{{ maintainBills.length }}）</text>
+              </view>
+              <view
+                v-for="bill in displayedMaintainBills"
+                :key="bill.maintainBillId || `${bill.elevatorId}-${bill.maintTime}`"
+                class="bill-item"
+              >
+                <view class="bill-top">
+                  <text class="bill-name">{{ bill.elevatorName || '—' }}</text>
+                  <view :class="['bill-status', maintainStatusClass(bill.isMaintain)]">
+                    {{ maintainStatusText(bill.isMaintain) }}
+                  </view>
+                </view>
+                <view class="bill-meta">
+                  <text>电梯编号：{{ bill.elevatorNumber || '—' }}</text>
+                </view>
+                <view class="bill-meta">
+                  <text>计划时间：{{ formatUnixTime(bill.maintTime) }}</text>
+                  <text v-if="bill.maintEndTime">
+                    完成时间：{{ formatUnixTime(bill.maintEndTime) }}
+                  </text>
+                </view>
+              </view>
+              <view
+                v-if="maintainBills.length > BILL_PREVIEW_COUNT"
+                class="bill-more"
+                @click="maintainBillsExpanded = !maintainBillsExpanded"
+              >
+                {{ maintainBillsExpanded ? '收起' : `展开全部 ${maintainBills.length} 条` }}
+              </view>
+            </view>
+          </template>
           <view v-else class="empty-inline">暂无维保评价</view>
         </view>
 
@@ -318,6 +369,7 @@ import {
 } from '@/service/safety/monthly-schedule'
 import type {
   IMonthlyMeetingDetail,
+  IMonthlyMaintainReviewBill,
   IMonthlyParticipant,
   IMonthlyTextItem,
   MonthlyMeetingStatus,
@@ -364,20 +416,70 @@ const signTimeText = computed(() => {
   return dayjs(meeting.value.signTime * 1000).format('YYYY-MM-DD HH:mm')
 })
 
-const maintainReviewText = computed(() => {
-  const review = meeting.value?.maintainReview
-  if (!review) return ''
-  const parts: string[] = []
-  if (review.score != null && review.score !== '') parts.push(`评分：${review.score}`)
-  if (review.comment) parts.push(String(review.comment))
-  if (review.content) parts.push(String(review.content))
-  if (review.issues) parts.push(`问题：${review.issues}`)
-  if (parts.length) return parts.join('\n')
-  const extra = Object.entries(review)
-    .filter(([k]) => !['score', 'comment', 'content', 'issues'].includes(k))
-    .map(([k, v]) => `${k}：${v}`)
-  return extra.join('\n')
+const BILL_PREVIEW_COUNT = 5
+const maintainBillsExpanded = ref(false)
+
+const maintainReview = computed(() => meeting.value?.maintainReview)
+
+const maintainBills = computed<IMonthlyMaintainReviewBill[]>(() => {
+  const bills = maintainReview.value?.bills
+  return Array.isArray(bills) ? bills : []
 })
+
+const maintainReviewTotal = computed(() => {
+  const total = Number(maintainReview.value?.total)
+  if (Number.isFinite(total) && total >= 0) return total
+  return maintainBills.value.length
+})
+
+const maintainReviewCompleted = computed(() => {
+  const completed = Number(maintainReview.value?.completed)
+  if (Number.isFinite(completed) && completed >= 0) return completed
+  return maintainBills.value.filter((b) => b.isMaintain === 2).length
+})
+
+const maintainReviewPending = computed(() =>
+  Math.max(maintainReviewTotal.value - maintainReviewCompleted.value, 0),
+)
+
+const maintainReviewRate = computed(() => {
+  if (!maintainReviewTotal.value) return '0%'
+  return `${Math.round((maintainReviewCompleted.value / maintainReviewTotal.value) * 100)}%`
+})
+
+const hasMaintainReview = computed(() => {
+  if (!maintainReview.value) return false
+  return maintainReviewTotal.value > 0 || maintainBills.value.length > 0
+})
+
+const displayedMaintainBills = computed(() => {
+  if (maintainBillsExpanded.value) return maintainBills.value
+  return maintainBills.value.slice(0, BILL_PREVIEW_COUNT)
+})
+
+const MAINTAIN_STATUS_TEXT: Record<number, string> = {
+  1: '待维保',
+  2: '已维保',
+  3: '进行中',
+  4: '逾期签到',
+}
+
+const maintainStatusText = (status?: number) => {
+  if (status == null) return '未知'
+  return MAINTAIN_STATUS_TEXT[status] || '未知'
+}
+
+const maintainStatusClass = (status?: number) => {
+  if (status === 2) return 'done'
+  if (status === 3) return 'doing'
+  if (status === 4) return 'overdue'
+  return 'pending'
+}
+
+const formatUnixTime = (ts?: number | null) => {
+  if (!ts) return '—'
+  return dayjs(ts * 1000).format('YYYY-MM-DD HH:mm')
+}
 
 const toTextLines = (list?: Array<IMonthlyParticipant | IMonthlyTextItem | string> | null) => {
   if (!list?.length) return [] as string[]
@@ -663,8 +765,10 @@ const loadDetail = async () => {
     const res = await postMonthlyScheduleDetail({ id: meetingId.value })
     meeting.value = res.meeting || null
     isEditing.value = false
+    maintainBillsExpanded.value = false
   } catch {
     meeting.value = null
+    maintainBillsExpanded.value = false
   } finally {
     loading.value = false
   }
@@ -864,6 +968,91 @@ $gray-90: #3d405b;
         color: $red;
       }
     }
+  }
+}
+
+.bill-list {
+  margin-top: $rpx-12;
+
+  .bill-list-header {
+    margin-bottom: $rpx-8;
+
+    .bill-list-title {
+      @extend %font-size-sm;
+      font-weight: 600;
+      color: $gray-90;
+    }
+  }
+
+  .bill-item {
+    padding: $rpx-10 $rpx-12;
+    background: $gray-50;
+    border-radius: $rpx-10;
+
+    & + & {
+      margin-top: $rpx-8;
+    }
+
+    .bill-top {
+      @extend %flex-between;
+      gap: $rpx-8;
+      align-items: flex-start;
+    }
+
+    .bill-name {
+      @extend %font-size-sm;
+      flex: 1;
+      min-width: 0;
+      font-weight: 600;
+      color: $gray-90;
+      word-break: break-all;
+    }
+
+    .bill-status {
+      flex-shrink: 0;
+      padding: $rpx-2 $rpx-8;
+      font-weight: 500;
+      border-radius: $rpx-8;
+      @extend %font-size-xs;
+
+      &.done {
+        color: $green;
+        background: rgba(46, 213, 115, 0.12);
+      }
+
+      &.pending {
+        color: $orange;
+        background: rgba(255, 159, 67, 0.12);
+      }
+
+      &.doing {
+        color: #5b7fff;
+        background: rgba(91, 127, 255, 0.12);
+      }
+
+      &.overdue {
+        color: $red;
+        background: rgba(255, 107, 107, 0.12);
+      }
+    }
+
+    .bill-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: $rpx-8 $rpx-12;
+      margin-top: $rpx-4;
+      color: $gray-70;
+      @extend %font-size-xs;
+    }
+  }
+
+  .bill-more {
+    @extend %flex-center;
+    padding: $rpx-8 0;
+    margin-top: $rpx-10;
+    font-weight: 500;
+    color: #5b7fff;
+    @extend %font-size-sm;
   }
 }
 

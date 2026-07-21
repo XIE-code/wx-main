@@ -506,8 +506,23 @@ export interface IMonthlyHazardStats {
   [key: string]: unknown
 }
 
+/** 维保评价工单 */
+export interface IMonthlyMaintainReviewBill {
+  maintainBillId?: number
+  isMaintain?: number
+  maintTime?: number
+  maintEndTime?: number | null
+  elevatorId?: number
+  elevatorNumber?: number | string
+  elevatorName?: string
+}
+
 /** 维保评价 */
 export interface IMonthlyMaintainReview {
+  total?: number
+  completed?: number
+  bills?: IMonthlyMaintainReviewBill[]
+  /** @deprecated 旧字段兼容 */
   score?: number | string
   comment?: string
   content?: string
