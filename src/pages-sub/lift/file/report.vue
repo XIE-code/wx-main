@@ -51,6 +51,8 @@ import { ref } from 'vue'
 import wrapper from '@/layouts/wrapper.vue'
 import { COLOR_SECONDARY } from '@/common/constant'
 import { px2rpx } from '@/utils/tools'
+import { getEnvBaseUrl } from '@/utils'
+import { maintenanceImgUploadApi } from '@/common/api'
 import { postLiftReport } from '@/pages-sub/service/lift/lift'
 import { onLoad } from '@dcloudio/uni-app'
 
@@ -66,8 +68,7 @@ const applicationReason = ref('')
 const fileList = ref<any[]>([]) // wd-upload 选中的文件
 const serverUrl = ref<string>('') // 上传成功后的单个 URL 字符串
 
-// const uploadAction = 'https://sharemarttech.com/api/maint/img_upload'
-const uploadAction = 'http://test.sharemart.local/api/maint/img_upload'
+const uploadAction = getEnvBaseUrl() + maintenanceImgUploadApi
 
 // 选择文件时更新 fileList
 function handleChange(e) {
