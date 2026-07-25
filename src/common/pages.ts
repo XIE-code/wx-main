@@ -34,3 +34,4 @@ export const safetyMonthlySchedulePage = '/pages-sub/safety/monthly-schedule/lis
 export const safetyMonthlyScheduleCreatePage = '/pages-sub/safety/monthly-schedule/create' // 新建月调度
 export const safetyMonthlyScheduleDetailPage = '/pages-sub/safety/monthly-schedule/detail' // 月调度详情
 export const propertyMaintenanceListPage = '/pages-sub/safety/maintenance/list' // 物业端维保计划查看
+export const propertyMaintenanceDetailPage = '/pages-sub/safety/maintenance/detail' // 物业端维保计划详情

@@ -164,3 +164,254 @@ export const handleLoadImgError = (event) => {
 export function isNullOrUndefined(value: any): boolean {
   return value === null || value === undefined
 }
+/**
+ * 水印配置接口
+ */
+export interface WatermarkOptions {
+  /** 要添加水印的图片路径 */
+  imagePath: string
+  /** 水印文本（支持多行） */
+  texts?: string[]
+  /** 水印位置配置 */
+  position?: {
+    x?: number
+    y?: number
+    width?: number
+    height?: number
+  }
+  /** 水印样式 */
+  style?: {
+    backgroundColor?: string
+    textColor?: string
+    fontSize?: number
+    fontFamily?: string
+    padding?: number
+    lineHeight?: number
+  }
+  /** 是否显示时间 */
+  showTime?: boolean
+  /** 是否显示地址 */
+  showAddress?: boolean
+  /** 自定义时间格式 */
+  timeFormat?: string
+  /** 自定义地址 */
+  address?: string
+  /** Canvas 宽度（默认 400） */
+  canvasWidth?: number
+  /** Canvas 高度（默认 300） */
+  canvasHeight?: number
+  /** Canvas ID（默认 watermarkCanvas） */
+  canvasId?: string
+}
+
+/**
+ * 水印结果接口
+ */
+export interface WatermarkResult {
+  /** 带水印的图片临时路径 */
+  tempFilePath: string
+  /** 原始 Canvas 对象 */
+  canvas: any
+  /** 上下文 */
+  ctx: any
+}
+
+/**
+ * 绘制水印（微信小程序）
+ * @param options 水印配置
+ * @returns Promise<WatermarkResult>
+ */
+export function drawWatermark(options: WatermarkOptions): Promise<WatermarkResult> {
+  return new Promise((resolve, reject) => {
+    const {
+      imagePath,
+      texts = [],
+      position = {},
+      style = {},
+      showTime = true,
+      showAddress = false,
+      timeFormat = 'YYYY-MM-DD HH:mm:ss',
+      address = '',
+      canvasWidth = 400,
+      canvasHeight = 300,
+      canvasId = 'watermarkCanvas',
+    } = options
+
+    // 默认配置
+    const defaultPosition = { x: 0, y: 110, width: 400, height: 50 }
+    const defaultStyle = {
+      backgroundColor: 'rgba(255, 255, 255, 0.6)',
+      textColor: '#000000',
+      fontSize: 14,
+      fontFamily: 'Arial',
+      padding: 5,
+      lineHeight: 20,
+    }
+
+    const finalPosition = { ...defaultPosition, ...position }
+    const finalStyle = { ...defaultStyle, ...style }
+
+    // 获取 Canvas
+    const query = wx.createSelectorQuery()
+    query
+      .select(`#${canvasId}`)
+      .fields({ node: true, size: true }, (res) => {
+        if (!res) {
+          reject(new Error('Canvas 未找到，请确保 Canvas 元素存在且 ID 正确'))
+          return
+        }
+
+        const canvas = res.node
+        const ctx = canvas.getContext('2d')
+
+        // 设置 Canvas 尺寸
+        canvas.width = canvasWidth
+        canvas.height = canvasHeight
+
+        // 加载图片
+        const img = canvas.createImage()
+        img.onload = () => {
+          try {
+            // 1. 绘制原始图片（铺满 Canvas）
+            ctx.drawImage(img, 0, 0, canvasWidth, canvasHeight)
+
+            // 2. 绘制水印背景
+            const { x, y, width, height } = finalPosition
+            ctx.save()
+            ctx.fillStyle = finalStyle.backgroundColor || 'rgba(255, 255, 255, 0.6)'
+            ctx.fillRect(x, y, width || canvasWidth, height || 50)
+
+            // 3. 绘制水印文本
+            const textLines: string[] = []
+
+            // 添加时间
+            if (showTime) {
+              const now = new Date()
+              const formattedTime = timeFormat
+                .replace('YYYY', String(now.getFullYear()))
+                .replace('MM', String(now.getMonth() + 1).padStart(2, '0'))
+                .replace('DD', String(now.getDate()).padStart(2, '0'))
+                .replace('HH', String(now.getHours()).padStart(2, '0'))
+                .replace('mm', String(now.getMinutes()).padStart(2, '0'))
+                .replace('ss', String(now.getSeconds()).padStart(2, '0'))
+              textLines.push(formattedTime)
+            }
+
+            // 添加地址
+            if (showAddress && address) {
+              textLines.push(address)
+            }
+
+            // 添加自定义文本
+            if (texts.length > 0) {
+              textLines.push(...texts)
+            }
+
+            // 如果没有文本，添加默认文本
+            if (textLines.length === 0) {
+              textLines.push('签到照片')
+            }
+
+            // 绘制文本
+            ctx.save()
+            ctx.font = `${finalStyle.fontSize || 14}px ${finalStyle.fontFamily || 'Arial'}`
+            ctx.fillStyle = finalStyle.textColor || '#000000'
+            ctx.textBaseline = 'top'
+
+            const padding = finalStyle.padding || 5
+            const lineHeight = finalStyle.lineHeight || 20
+            const startY = y + padding
+
+            textLines.forEach((text, index) => {
+              const textY = startY + index * lineHeight
+              ctx.fillText(text, x + padding, textY)
+            })
+
+            ctx.restore()
+            ctx.restore()
+
+            // 4. 生成图片
+            wx.canvasToTempFilePath({
+              canvas,
+              success: (result) => {
+                resolve({
+                  tempFilePath: result.tempFilePath,
+                  canvas,
+                  ctx,
+                })
+              },
+              fail: (err) => {
+                reject(new Error(`生成水印图片失败: ${err.errMsg}`))
+              },
+            })
+          } catch (error) {
+            reject(error)
+          }
+        }
+
+        img.onerror = () => {
+          reject(new Error('图片加载失败，请检查图片路径是否正确'))
+        }
+
+        img.src = imagePath
+      })
+      .exec()
+  })
+}
+
+/**
+ * 快速创建带水印的图片（简化版）
+ * @param imagePath 图片路径
+ * @param options 可选配置
+ * @returns Promise<string> 带水印的图片临时路径
+ */
+export async function addWatermark(
+  imagePath: string,
+  options?: {
+    address?: string
+    customTexts?: string[]
+    canvasWidth?: number
+    canvasHeight?: number
+    canvasId?: string
+  },
+): Promise<string> {
+  const result = await drawWatermark({
+    imagePath,
+    showTime: true,
+    showAddress: !!options?.address,
+    address: options?.address || '',
+    texts: options?.customTexts || [],
+    canvasWidth: options?.canvasWidth || 400,
+    canvasHeight: options?.canvasHeight || 300,
+    canvasId: options?.canvasId || 'watermarkCanvas',
+    timeFormat: 'YYYY-MM-DD HH:mm:ss',
+  })
+  return result.tempFilePath
+}
+
+/**
+ * 处理拍照并添加水印
+ * @param filePath 拍照的临时文件路径
+ * @param address 地址信息
+ * @param customTexts 自定义文本
+ * @returns Promise<string> 带水印的图片路径
+ */
+export async function processPhotoWithWatermark(
+  filePath: string,
+  address?: string,
+  customTexts?: string[],
+): Promise<string> {
+  try {
+    const watermarkedPath = await addWatermark(filePath, {
+      address: address || '未知位置',
+      customTexts: customTexts || ['维保签到照片'],
+      canvasWidth: 400,
+      canvasHeight: 300,
+    })
+    return watermarkedPath
+  } catch (error) {
+    console.error('添加水印失败:', error)
+    // 如果添加水印失败，返回原图
+    return filePath
+  }
+}

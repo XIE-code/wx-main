@@ -114,7 +114,13 @@
         <view v-else-if="maintenanceList.length === 0" class="no-maintenance-tasks">
           今日暂无维保计划
         </view>
-        <view class="card-item" v-for="(item, idx) in maintenanceList" :key="item.id || idx">
+        <view
+          class="card-item"
+          :class="{ 'card-item-disabled': item.isMaintainTan !== 1 }"
+          v-for="(item, idx) in maintenanceList"
+          :key="item.id || idx"
+          @click="handleCardClick(item)"
+        >
           <view class="item-title">{{ item.eleName }}</view>
           <view class="item-maintenance">保养类型：{{ item.maintType || '—' }}</view>
           <view class="item-maintenance">保养日期：{{ item.maintTime || '—' }}</view>
@@ -127,13 +133,16 @@
           <view class="item-maintenance">
             维保记录：
             <text :class="item.isMaintainTan === 1 ? 'font-finish' : 'font-wait'">
-              {{ item.isMaintainTan === 1 ? '已提交' : '未提交' }}
+              {{ item.isMaintainTan === 1 ? '✅ 已提交' : '⏳ 未提交' }}
             </text>
           </view>
           <view class="item-address">
             <image class="item-address-svg" :src="svgStatic.address" mode="scaleToFill"></image>
             <text class="item-address-text">{{ item.address }}</text>
           </view>
+          <!-- 状态标签 -->
+          <view v-if="item.isMaintainTan === 1" class="status-tag status-tag-done">已提交</view>
+          <view v-else class="status-tag status-tag-pending">未提交</view>
         </view>
       </view>
     </view>
@@ -150,10 +159,43 @@ import type { IWeekDate } from '@/utils/tools'
 import { postPropertyMaintenanceList } from '@/service/maintenance/maintenance'
 import type { IMaintenanceItem, isMaintainType } from '@/service/maintenance/type'
 import { ref, onMounted, computed } from 'vue'
+import { propertyMaintenanceDetailPage } from '@/common/pages'
+import { onShow } from '@dcloudio/uni-app'
 
 defineOptions({ name: 'PropertyMaintenanceList' })
 
+// ====================== 状态 ======================
 const handleBack = () => uni.navigateBack()
+const needRefresh = ref(false)
+
+/**
+ * 点击卡片跳转到详情页
+ * ✅ 只有已提交（isMaintainTan === 1）的才能点击查看详情
+ */
+const handleCardClick = (item: IMaintenanceItem) => {
+  // ✅ 判断是否已提交
+  if (item.isMaintainTan !== 1) {
+    uni.showToast({
+      title: '该维保记录尚未提交，暂不能查看详情',
+      icon: 'none',
+      duration: 2000,
+    })
+    return
+  }
+
+  if (!item.id) {
+    uni.showToast({ title: '数据异常', icon: 'none' })
+    return
+  }
+
+  const url = `${propertyMaintenanceDetailPage}?id=${item.id}`
+
+  if (url.includes('liftListPage') || url.includes('pages/index/index')) {
+    uni.switchTab({ url })
+  } else {
+    uni.navigateTo({ url })
+  }
+}
 
 type FilterType = 0 | 1 | 2 | 3
 type ItemInfoType = 'color' | 'text'
@@ -199,6 +241,20 @@ const currentDay = computed(() => {
     week: '周一',
   }
 })
+
+// ✅ 加载数据（供外部调用）
+const loadData = () => {
+  const dateString = `${currentDay.value.year}-${currentDay.value.month}-${currentDay.value.day}`
+  getMaintenanceList(dateString)
+  fetchMonthTasks(currentYear.value, currentMonth.value)
+}
+
+// ✅ 刷新列表（供外部调用）
+const refreshList = () => {
+  console.log('🔄 外部触发刷新维保列表')
+  needRefresh.value = true
+  loadData()
+}
 
 const loadMonthData = (year: number, month: number) => {
   monthDates.value = getMonthDates(year, month)
@@ -326,6 +382,23 @@ const toggleCalendar = () => {
   isCollapsed.value = !isCollapsed.value
 }
 
+onShow(() => {
+  console.log('📱 维保计划页面显示, needRefresh:', needRefresh.value)
+  if (needRefresh.value) {
+    console.log('🔄 执行刷新')
+    loadData()
+    needRefresh.value = false
+  }
+})
+uni.$on('refreshMaintenanceList', () => {
+  console.log('🔄 收到刷新事件')
+  loadData()
+})
+
+onUnload(() => {
+  uni.$off('refreshMaintenanceList')
+})
+
 onMounted(() => {
   const year = new Date().getFullYear()
   const month = new Date().getMonth() + 1
@@ -337,6 +410,12 @@ onMounted(() => {
     (date) => `${date.year}-${date.month}-${date.day}` === today,
   )
   if (todayIndex !== -1) curMonthDayIdx.value = todayIndex
+})
+
+defineExpose({
+  refreshList,
+  loadData,
+  needRefresh,
 })
 </script>
 
@@ -625,6 +704,7 @@ $color-card-item-box-shadow: 0px 0px 10px 0px rgba(0, 0, 0, 0.1);
 
     .card-item {
       @extend %flex-column;
+      position: relative;
       gap: $rpx-6;
       justify-content: flex-start;
       height: auto;
@@ -635,6 +715,35 @@ $color-card-item-box-shadow: 0px 0px 10px 0px rgba(0, 0, 0, 0.1);
       border-width: $rpx-1 $rpx-1 $rpx-1 $rpx-3;
       border-radius: $rpx-14 $rpx-12 $rpx-12 $rpx-14;
       box-shadow: 0px $rpx-4 $rpx-8 0px $color-card-item-box-shadow;
+      transition: all 0.3s ease;
+
+      // ✅ 未提交时样式
+      &.card-item-disabled {
+        opacity: 0.8;
+        border-color: #e0e0e0;
+        cursor: not-allowed;
+
+        .item-title {
+          color: #999;
+        }
+
+        .item-maintenance {
+          color: #bbb;
+        }
+
+        .item-address-text {
+          color: #bbb;
+        }
+
+        &:active {
+          transform: none !important;
+        }
+      }
+
+      // 点击动画
+      &:active:not(.card-item-disabled) {
+        transform: scale(0.98);
+      }
 
       .item-title {
         height: $rpx-20;
@@ -685,6 +794,27 @@ $color-card-item-box-shadow: 0px 0px 10px 0px rgba(0, 0, 0, 0.1);
           font-size: $rpx-11;
           line-height: $rpx-20;
           color: $color-address;
+        }
+      }
+
+      // ✅ 状态标签
+      .status-tag {
+        position: absolute;
+        top: $rpx-12;
+        right: $rpx-12;
+        padding: $rpx-4 $rpx-14;
+        font-size: $rpx-10;
+        font-weight: 500;
+        border-radius: $rpx-20;
+
+        &-done {
+          color: #fff;
+          background: linear-gradient(135deg, #2ed573, #26a65b);
+        }
+
+        &-pending {
+          color: #fff;
+          background: linear-gradient(135deg, #ff9f43, #e67e22);
         }
       }
     }

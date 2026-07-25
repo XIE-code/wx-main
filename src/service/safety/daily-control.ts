@@ -58,6 +58,7 @@ export const postSubmitDaily = (params: ISubmitDailyParams) => {
     check_date: params.checkDate,
     items: params.items,
     overall_result: params.overallResult,
+    checkin_photo_url: params.checkinPhotoUrl,
   }
   if (params.id) body.id = params.id
   if (params.forceStop === 1) body.force_stop = 1

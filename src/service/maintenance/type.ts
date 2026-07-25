@@ -53,7 +53,6 @@ export interface IElevatorInfo {
   address: string // 地址
   varietyType: string // 电梯类型
   companyId: number // 维保公司ID
-  /** maint_one 等接口可能下发的电梯注册代码（响应经 convertSnakeToCamel） */
   registerCode?: string
   /** 出厂编号 */
   factoryCode?: string
@@ -198,7 +197,7 @@ export type IMaintenanceSignInResponse = any
 export interface IMaintenanceSignatureParams {
   id: number // 维保单ID
   type: 1 | 2 | 3 // 人员类型，1：安全员，2：维保员，3：物业
-  image: File // 签名图片
+  image: string // 签名图片
   clockin_img?: File // 维保现场打卡图片
   remark?: string // 备注，可选
 }
@@ -273,4 +272,131 @@ export interface ILiftWarningFeedbackResponse<T = any> {
   code: number
   message: string
   data: T
+}
+/**
+ * 维保计划详情请求参数
+ */
+export interface IMaintenanceDetailParams {
+  id: number // 维保计划ID
+}
+
+/**
+ * 电梯信息（响应中的 ele）
+ */
+export interface IMaintenanceElevatorInfo {
+  elevatorNumber: number // 电梯编码
+  name: string // 电梯名称
+  villageName: string // 小区名称
+  longitude: number // 经度
+  latitude: number // 纬度
+  address: string // 地址
+  varietyType: string // 电梯类型
+  companyId: number // 维保公司ID
+  /** 电梯主键 ID（用于监控、校准等） */
+  elevatorId?: number
+  /** 电梯注册代码 */
+  registerCode?: string
+  /** 出厂编号 */
+  factoryCode?: string
+}
+
+/**
+ * 状态记录
+ */
+export interface IMaintenanceLogTime {
+  time: string // 记录时间
+  type: string // 状态类型
+}
+
+/**
+ * 维保信息（响应中的 basis）
+ */
+export interface IMaintenanceBasis {
+  id: number // 维保计划ID
+  maintSn: string // 维保单号
+  maintType: string // 维保类型
+  signatureImgOne: string // 签名图片1 安全员
+  signatureImgTwo: string // 签名图片2 维保员
+  signatureImgThree: string // 签名图片3 物业
+  isMaintain: IsMaintainType // 维保状态 1：待维保， 2：已维保 ：3：进行中：4：逾期签到
+  isMaintainTan: IsMaintainTanType // 提交维保记录 0：未提交，1：已提交
+  userName: string // 维保员名称
+  qualified: IsQualifiedType // 是否合格 1不合格；2合格；0未审核
+  all: number // 总数
+  complete: IsCompleteType // 是否完成 1已完成 0未完成
+  iden: IsIdenType // 是否签到 1已签到 0未签到
+  maintTime: string // 维保时间
+  remark: string | null // 备注信息
+  maintEndTime: string // 维保完成时间
+  isOrders: IsOrdersType // 是否接单 1已接单 0未接单
+  isAuthority: IsAuthorityType // 是否有权限
+  /** 电梯注册代码（maint_one register_code） */
+  registerCode?: string
+  /** 出厂编号（maint_one factory_code） */
+  factoryCode?: string
+  /** 后端下发的物业分享签字凭证（若无可由 property_share_ticket 接口拉取） */
+  propertySignToken?: string
+  /** 维保项目列表（从 maint_one 接口返回） */
+  projectList?: IMaintenanceProjectItem[]
+}
+
+/**
+ * 维保项目项
+ */
+export interface IMaintenanceProjectItem {
+  pill_id: number // 项目ID
+  pill_type: 0 | 1 // 0: 待检查, 1: 已完成
+  pill_remark: string | null // 备注
+  project_content: string // 项目内容
+  project_syn: string // 项目标准
+}
+
+/**
+ * 维保计划详情响应
+ */
+export interface IMaintenanceDetailResponse {
+  message: string
+  content: string
+  msg: string
+  code: string
+  data: {
+    ele: IMaintenanceElevatorInfo // 电梯信息
+    basis: IMaintenanceBasis // 维保信息
+    logTime?: IMaintenanceLogTime[] // 维保日志时间
+    aiProposalCheckList?: IAiProposalCheckItem[] // AI建议检查项
+  }
+}
+/**
+ * 维保明细 - 维保项目项
+ */
+export interface IMaintenanceProjectItem {
+  /** 维保明细ID */
+  pill_id: number
+  /** 维保项目完成状态：1完成；2未处理；3已处理并更换零件；4没有该项 */
+  pill_type: 1 | 2 | 3 | 4
+  /** 维保项目备注 */
+  pill_remark: string | null
+  /** 维保项目名称 */
+  project_content: string
+  /** 维保备注信息/标准 */
+  project_syn: string
+}
+
+/**
+ * 维保明细请求参数
+ */
+export interface IMaintenanceProjectParams {
+  /** 维保单ID */
+  maint_id: number
+}
+
+/**
+ * 维保明细响应数据
+ */
+export interface IMaintenanceProjectResponse {
+  code: number
+  message: string
+  data: {
+    list: IMaintenanceProjectItem[]
+  }
 }

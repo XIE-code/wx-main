@@ -13,6 +13,8 @@ import {
   TodayMaintenanceApi,
   maintenanceFaultInfoApi,
   liftWarningFeedbackApi,
+  mainDetailApi,
+  mainProjectApi,
 } from '@/common/api'
 import { http } from '@/utils/http'
 import {
@@ -39,6 +41,8 @@ import {
   IMaintenanceFaultResponse,
   ILiftWarningFeedbackParams,
   ILiftWarningFeedbackResponse,
+  IMaintenanceProjectParams,
+  IMaintenanceProjectResponse,
 } from './type'
 
 /* 维修列表 */
@@ -116,4 +120,18 @@ export const postAnnualAudit = (params: IMaintenanceFaultParams) => {
 // 电梯反馈请求函数
 export const postLiftWarningFeedback = (params: ILiftWarningFeedbackParams) => {
   return http.post<ILiftWarningFeedbackResponse>(liftWarningFeedbackApi, params)
+}
+
+//  获取维保计划详情
+export const postMainDetail = (params: IMaintenanceDetailParams) => {
+  return http.post<IMaintenanceDetailResponse>(mainDetailApi, params)
+}
+
+/**
+ * 获取维保明细列表
+ * @param params 请求参数 { maint_id: 维保单ID }
+ * @returns Promise<IMaintenanceProjectResponse>
+ */
+export const postMaintenanceProject = (params: IMaintenanceProjectParams) => {
+  return http.post<IMaintenanceProjectResponse>(mainProjectApi, params)
 }

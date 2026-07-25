@@ -39,6 +39,7 @@ interface NavigateToOptions {
        "/pages-sub/lift/monitor/warning-detail" |
        "/pages-sub/safety/daily-control/detail" |
        "/pages-sub/safety/daily-control/list" |
+       "/pages-sub/safety/maintenance/detail" |
        "/pages-sub/safety/maintenance/list" |
        "/pages-sub/safety/monthly-schedule/create" |
        "/pages-sub/safety/monthly-schedule/detail" |

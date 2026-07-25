@@ -95,6 +95,67 @@
           </template>
         </view>
 
+        <!-- 拍照确认区域 -->
+        <view class="section" v-if="canInspectorEdit || canDirectorSign || hasPhoto">
+          <text class="section-title">现场拍照确认</text>
+
+          <!-- 隐藏的 Canvas 用于水印 -->
+          <canvas
+            id="watermarkCanvas"
+            type="2d"
+            :style="{
+              width: '400px',
+              height: '300px',
+              position: 'fixed',
+              left: '-9999px',
+              top: '-9999px',
+            }"
+          ></canvas>
+
+          <!-- 拍照按钮和预览 -->
+          <view class="photo-section">
+            <!-- 未拍照时显示拍照按钮（仅安全员可编辑时显示） -->
+            <view v-if="!hasPhoto && canInspectorEdit" class="photo-upload-wrapper">
+              <wd-upload
+                custom-class="photo-upload"
+                :limit="1"
+                accept="media"
+                :auto-upload="false"
+                :source-type="['camera']"
+                :size-type="['compressed']"
+                :before-upload="beforePhotoUpload"
+              >
+                <view class="photo-placeholder">
+                  <text class="photo-icon">📷</text>
+                  <text class="photo-text">点击拍照</text>
+                  <text class="photo-tip">拍摄现场照片</text>
+                </view>
+              </wd-upload>
+            </view>
+
+            <!-- 已拍照显示预览 -->
+            <view v-else-if="hasPhoto" class="photo-preview-wrapper">
+              <view class="photo-preview">
+                <image :src="photoImg" class="photo-image" mode="aspectFit" />
+                <view class="photo-watermark-info">
+                  <text class="watermark-time">{{ photoTime }}</text>
+                  <text class="watermark-address">{{ photoAddress }}</text>
+                </view>
+                <!-- 仅安全员可编辑时显示删除按钮 -->
+                <button v-if="canInspectorEdit" class="photo-delete-btn" @click="handleDeletePhoto">
+                  ✕
+                </button>
+                <!-- 已提交或负责人查看时显示只读标签 -->
+                <view v-else class="photo-readonly-tag">已提交</view>
+              </view>
+              <!-- 仅安全员可编辑时显示重新拍照按钮 -->
+              <view v-if="canInspectorEdit" class="photo-actions">
+                <button class="photo-retake-btn" @click="handleRetakePhoto">重新拍照</button>
+              </view>
+            </view>
+          </view>
+        </view>
+
         <view class="section">
           <text class="section-title">签字确认</text>
 
@@ -189,7 +250,7 @@
 <script lang="ts" setup>
 import wrapper from '@/layouts/wrapper.vue'
 import JpSignature from '@/pages-sub/sign-in/components/jp-signature/jp-signature.vue'
-import { px2rpx } from '@/utils/tools'
+import { px2rpx, processPhotoWithWatermark } from '@/utils/tools'
 import { COLOR_SECONDARY } from '@/common/constant'
 import {
   postActiveChecklist,
@@ -209,9 +270,10 @@ import {
 } from '@/service/safety/type'
 import { useUserStore } from '@/store'
 import { maintenanceImgUploadApi } from '@/common/api'
-import { getEnvBaseUrl, getServerOriginUrl } from '@/utils'
+import { getEnvBaseUrl, getServerOriginUrl } from '@/utils/'
 import { onMounted } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
+import { UploadBeforeUploadOption } from 'wot-design-uni/components/wd-upload/types'
 
 const RESULT_OPTIONS: ChecklistItemResult[] = ['√', '×']
 
@@ -234,6 +296,13 @@ const directorSignImg = ref('')
 const directorSignServerUrl = ref('')
 const canvasWidth = ref(0)
 const canvasHeight = ref(0)
+
+// 拍照相关
+const hasPhoto = ref(false)
+const photoImg = ref('')
+const photoTime = ref('')
+const photoAddress = ref('')
+const photoServerUrl = ref('')
 
 const elevatorId = ref(0)
 const elevatorName = ref('')
@@ -371,6 +440,72 @@ const resolveDirectorSignatureUrl = async (): Promise<string> => {
   return uploadImage(tempPath)
 }
 
+// 拍照相关方法
+const beforePhotoUpload = async (event: UploadBeforeUploadOption) => {
+  try {
+    const file = event.files[0]
+    if (!file || !file.path) {
+      uni.showToast({ title: '获取图片失败', icon: 'none' })
+      return false
+    }
+
+    uni.showLoading({ title: '处理图片中...', mask: true })
+
+    // 获取地址信息
+    let address = '日管控检查现场'
+    try {
+      // 如果有位置信息可以在这里获取
+      // 如果有 currentPosition 可以获取地址
+    } catch (e) {
+      console.log('获取地址失败')
+    }
+
+    // 使用封装的水印工具添加水印
+    const watermarkedPath = await processPhotoWithWatermark(file.path, address, [
+      '日管控检查',
+      `电梯：${elevatorName.value}`,
+    ])
+
+    // 保存照片信息
+    photoImg.value = watermarkedPath
+    const now = new Date()
+    photoTime.value =
+      now.getFullYear() +
+      '-' +
+      String(now.getMonth() + 1).padStart(2, '0') +
+      '-' +
+      String(now.getDate()).padStart(2, '0') +
+      ' ' +
+      String(now.getHours()).padStart(2, '0') +
+      ':' +
+      String(now.getMinutes()).padStart(2, '0')
+    photoAddress.value = address
+    hasPhoto.value = true
+
+    uni.hideLoading()
+    uni.showToast({ title: '拍照成功', icon: 'success' })
+
+    return false // 阻止自动上传
+  } catch (error) {
+    console.error('拍照处理失败:', error)
+    uni.hideLoading()
+    uni.showToast({ title: '拍照处理失败', icon: 'none' })
+    return false
+  }
+}
+
+const handleDeletePhoto = () => {
+  hasPhoto.value = false
+  photoImg.value = ''
+  photoServerUrl.value = ''
+}
+
+const handleRetakePhoto = () => {
+  hasPhoto.value = false
+  photoImg.value = ''
+  photoServerUrl.value = ''
+}
+
 const loadChecklist = async () => {
   loading.value = true
   try {
@@ -447,6 +582,16 @@ const loadDailyDetail = async () => {
       directorSignServerUrl.value = record.directorSignUrl
       directorSignImg.value = resolveSignatureImageUrl(record.directorSignUrl)
     }
+    // ========== 新增：加载已保存的打卡照片 ==========
+    if (record.checkinPhotoUrl) {
+      const fullUrl = resolveSignatureImageUrl(record.checkinPhotoUrl)
+      photoImg.value = fullUrl
+      photoTime.value = record.checkDate || ''
+      photoAddress.value = '日管控检查现场'
+      hasPhoto.value = true
+      photoServerUrl.value = record.checkinPhotoUrl
+    }
+    // ========== 新增结束 ==========
     if (record.status === 1) recordCheckStatus.value = 1
   } catch {
     uni.showToast({ title: '加载详情失败', icon: 'none' })
@@ -455,7 +600,6 @@ const loadDailyDetail = async () => {
     loading.value = false
   }
 }
-
 const handleBack = () => uni.navigateBack()
 
 onMounted(() => {
@@ -496,6 +640,7 @@ const confirmSignature = () => {
   }
   signatureRef.value.canvasToTempFilePath({
     success: (res) => {
+      console.log('签名临时路径:', res.tempFilePath)
       if (res.isEmpty) {
         uni.showToast({ title: '请先签字', icon: 'none' })
         return
@@ -542,6 +687,12 @@ const buildFilledItems = () =>
     }))
 
 const validateForm = () => {
+  // 检查是否拍照
+  if (canInspectorEdit.value && !hasPhoto.value) {
+    uni.showToast({ title: '请先拍照确认现场情况', icon: 'none' })
+    return false
+  }
+
   if (canDirectorSign.value) {
     if (!directorSignValue.value && !directorSignImg.value) {
       uni.showToast({ title: '请先完成负责人签字', icon: 'none' })
@@ -567,13 +718,72 @@ const validateForm = () => {
   return true
 }
 
+const submitRecord = async (forceStop?: 1) => {
+  submitting.value = true
+  try {
+    // 上传照片
+    let photoUrl = ''
+    if (photoImg.value) {
+      try {
+        const uploadResult = await uploadImage(photoImg.value)
+        const parsedUrl = parseUploadImgUrl(uploadResult)
+        photoUrl = parsedUrl || uploadResult
+        photoServerUrl.value = photoUrl
+      } catch (error) {
+        console.error('上传照片失败:', error)
+        uni.showToast({ title: '上传照片失败', icon: 'none' })
+        submitting.value = false
+        return
+      }
+    }
+
+    const inspectorSignUrl = await resolveSignatureUrl()
+    const res = await postSubmitDaily({
+      id: dailyCheckId.value || undefined,
+      elevatorId: elevatorId.value,
+      checkDate: checkDate.value,
+      items: buildFilledItems(),
+      overallResult: overallResult.value as DailyOverallResult,
+      forceStop,
+      inspectorSignUrl,
+      checkinPhotoUrl: photoUrl,
+    })
+    console.log('提交响应:', res)
+
+    if (res) {
+      uni.showToast({ title: '提交成功', icon: 'success' })
+      uni.$emit('refreshDailyList')
+      setTimeout(() => uni.navigateBack(), 1500)
+    } else {
+      uni.showToast({ title: '提交失败，请重试', icon: 'none' })
+    }
+  } catch (error) {
+    console.error('提交失败:', error)
+    uni.showToast({ title: '提交失败，请重试', icon: 'none' })
+  } finally {
+    submitting.value = false
+  }
+}
+
 const handleSubmit = async () => {
   if (!validateForm()) return
 
-  /** 负责人签名提交：复用同一接口，传 director_sign_url，并回传安全员签名避免被覆盖 */
+  // 如果是负责人签名模式
   if (canDirectorSign.value) {
     submitting.value = true
     try {
+      let photoUrl = photoServerUrl.value || ''
+      if (photoImg.value && !photoServerUrl.value) {
+        try {
+          const uploadResult = await uploadImage(photoImg.value)
+          const parsedUrl = parseUploadImgUrl(uploadResult)
+          photoUrl = parsedUrl || uploadResult
+          photoServerUrl.value = photoUrl
+        } catch (error) {
+          console.error('上传照片失败:', error)
+        }
+      }
+
       const directorSignUrl = await resolveDirectorSignatureUrl()
       const res = await postSubmitDaily({
         id: dailyCheckId.value || undefined,
@@ -583,6 +793,7 @@ const handleSubmit = async () => {
         overallResult: overallResult.value as DailyOverallResult,
         inspectorSignUrl: signatureServerUrl.value || undefined,
         directorSignUrl,
+        checkinPhotoUrl: photoUrl,
       })
       if (res?.id) dailyCheckId.value = res.id
       directorSignServerUrl.value = directorSignUrl
@@ -602,35 +813,7 @@ const handleSubmit = async () => {
     return
   }
 
-  const submitRecord = async (forceStop?: 1) => {
-    submitting.value = true
-    try {
-      const inspectorSignUrl = await resolveSignatureUrl()
-      const res = await postSubmitDaily({
-        id: dailyCheckId.value || undefined,
-        elevatorId: elevatorId.value,
-        checkDate: checkDate.value,
-        items: buildFilledItems(),
-        overallResult: overallResult.value as DailyOverallResult,
-        forceStop,
-        inspectorSignUrl,
-      })
-      if (res?.id) dailyCheckId.value = res.id
-      uni.showToast({ title: '提交成功', icon: 'success' })
-      setTimeout(() => uni.navigateBack(), 1500)
-    } catch (err: unknown) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : typeof (err as { msg?: string })?.msg === 'string'
-            ? (err as { msg: string }).msg
-            : '提交失败'
-      uni.showToast({ title: msg, icon: 'none' })
-    } finally {
-      submitting.value = false
-    }
-  }
-
+  // 安全员提交：如果存在重大隐患，弹窗确认是否停梯
   if (overallResult.value === 3) {
     uni.showModal({
       title: '重大隐患确认',
@@ -639,9 +822,9 @@ const handleSubmit = async () => {
       cancelText: '不停梯',
       success: (res) => {
         if (res.confirm) {
-          submitRecord(1)
+          submitRecord(1) // 停梯
         } else if (res.cancel) {
-          submitRecord()
+          submitRecord() // 不停梯
         }
       },
       fail: () => {
@@ -651,6 +834,7 @@ const handleSubmit = async () => {
     return
   }
 
+  // 没有重大隐患，直接提交
   await submitRecord()
 }
 
@@ -941,5 +1125,146 @@ onLoad((options) => {
     background: $color-secondary;
     border-radius: $rpx-8;
   }
+}
+
+// 拍照样式
+// 拍照样式
+.photo-section {
+  .photo-upload-wrapper {
+    width: 100%;
+
+    :deep(.wd-upload) {
+      --wot-upload-size: 100%;
+      width: 100% !important;
+      display: block !important;
+
+      .wd-upload__wrapper {
+        width: 100% !important;
+      }
+
+      .wd-upload__mask {
+        background: transparent;
+        width: 100% !important;
+      }
+    }
+  }
+
+  .photo-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 500rpx;
+    padding: 20rpx;
+    background: #f5f5f5;
+    border: 2rpx dashed #cccccc;
+    border-radius: 10rpx;
+    box-sizing: border-box;
+
+    .photo-icon {
+      font-size: 80rpx;
+      margin-bottom: 20rpx;
+    }
+
+    .photo-text {
+      font-size: 32rpx;
+      color: #999;
+      font-weight: 400;
+    }
+
+    .photo-tip {
+      font-size: 24rpx;
+      color: #999;
+      margin-top: 10rpx;
+    }
+  }
+
+  .photo-preview-wrapper {
+    width: 100%;
+
+    .photo-preview {
+      position: relative;
+      width: 100%;
+      height: 500rpx;
+      border-radius: 10rpx;
+      overflow: hidden;
+      background: #f5f5f5;
+      border: 1rpx solid #e0e0e0;
+
+      .photo-image {
+        width: 100%;
+        height: 100%;
+        display: block;
+        object-fit: contain;
+      }
+
+      .photo-watermark-info {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        padding: 16rpx 24rpx;
+        background: linear-gradient(transparent, rgba(0, 0, 0, 0.6));
+        display: flex;
+        flex-direction: column;
+        gap: 4rpx;
+
+        .watermark-time {
+          font-size: 24rpx;
+          color: #fff;
+        }
+
+        .watermark-address {
+          font-size: 22rpx;
+          color: rgba(255, 255, 255, 0.8);
+        }
+      }
+
+      .photo-delete-btn {
+        position: absolute;
+        top: 16rpx;
+        right: 16rpx;
+        width: 60rpx;
+        height: 60rpx;
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.5);
+        color: #fff;
+        border: none;
+        font-size: 28rpx;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        line-height: 1;
+      }
+    }
+
+    .photo-actions {
+      margin-top: 20rpx;
+      width: 100%;
+
+      .photo-retake-btn {
+        width: 100%;
+        padding: 20rpx;
+        background: #f0f0f0;
+        border: none;
+        border-radius: 12rpx;
+        font-size: 28rpx;
+        color: #666;
+      }
+    }
+  }
+}
+// 只读标签
+.photo-readonly-tag {
+  position: absolute;
+  top: 16rpx;
+  right: 16rpx;
+  padding: 8rpx 24rpx;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 24rpx;
+  border-radius: 20rpx;
 }
 </style>

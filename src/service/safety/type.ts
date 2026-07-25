@@ -202,6 +202,7 @@ export interface IWeeklyReportDetail {
   addTime?: number
   updateTime?: number
   isDel?: number
+  checkinPhotoUrl?: string
 }
 
 export interface IWeeklyReportHazard {
@@ -402,6 +403,7 @@ export interface IDailyDetailRecord {
   checklistId?: number
   remark?: string
   submitTime?: number
+  checkinPhotoUrl?: string
 }
 
 export interface IDailyDetailParams {
@@ -440,6 +442,8 @@ export interface ISubmitDailyParams {
   inspectorSignUrl?: string
   /** 安全总监/主要负责人签名图片 URL；role_type=1 或 2 时必填 */
   directorSignUrl?: string
+  /** 检查照片 URL */
+  checkinPhotoUrl?: string
 }
 
 export interface ISubmitDailyResponse {

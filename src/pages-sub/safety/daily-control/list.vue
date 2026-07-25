@@ -156,7 +156,7 @@ import type {
 import { OVERALL_RESULT_TEXT } from '@/service/safety/type'
 import { buildDailyCheckDetailUrl } from '@/service/safety/daily-check-url'
 import { useUserStore } from '@/store'
-import { onShow } from '@dcloudio/uni-app'
+import { onShow, onUnload } from '@dcloudio/uni-app'
 import dayjs from 'dayjs'
 
 const userStore = useUserStore()
@@ -236,6 +236,11 @@ const loadDashboard = async (date?: string) => {
   }
 }
 
+// 暴露刷新方法给其他页面调用
+const refreshData = () => {
+  loadDashboard(selectedDate.value)
+}
+
 const changeDate = (offset: number) => {
   if (offset < 0 && !canGoPrev.value) return
   if (offset > 0 && !canGoNext.value) return
@@ -270,7 +275,46 @@ const goDetail = (item: IDailyDashboardElevator) => {
   })
 }
 
-onShow(() => loadDashboard(selectedDate.value))
+onShow(() => {
+  // 检查是否有刷新标记
+  const pages = getCurrentPages()
+  const currentPage = pages[pages.length - 1]
+  // @ts-ignore
+  const needRefresh = currentPage?.$vm?.needRefresh || false
+
+  if (needRefresh) {
+    // 如果有刷新标记，重新加载数据
+    loadDashboard(selectedDate.value)
+    // 重置标记
+    if (currentPage?.$vm) {
+      // @ts-ignore
+      currentPage.$vm.needRefresh = false
+    }
+  } else {
+    // 首次加载或普通返回
+    loadDashboard(selectedDate.value)
+  }
+})
+
+// ✅ 监听刷新事件（从详情页发送）
+uni.$on('refreshDailyList', () => {
+  loadDashboard(selectedDate.value)
+})
+
+// ✅ 页面卸载时移除监听
+onUnload(() => {
+  uni.$off('refreshDailyList')
+})
+
+// ✅ 暴露方法给上一页调用
+// @ts-ignore
+if (typeof getCurrentInstance !== 'undefined') {
+  const instance = getCurrentInstance()
+  if (instance) {
+    // @ts-ignore
+    instance.proxy.refreshData = refreshData
+  }
+}
 </script>
 
 <style lang="scss" scoped>

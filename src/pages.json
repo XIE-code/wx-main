@@ -329,6 +329,14 @@
           }
         },
         {
+          "path": "safety/maintenance/detail",
+          "type": "page",
+          "layout": "default",
+          "style": {
+            "navigationBarTitleText": "维保详情"
+          }
+        },
+        {
           "path": "safety/maintenance/list",
           "type": "page",
           "layout": "default",
