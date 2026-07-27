@@ -40,7 +40,7 @@
       </view>
 
       <view class="custom-class-grid">
-        <wd-grid :column="3" clickable>
+        <wd-grid :column="isSafetyOfficerRole ? 2 : 3" clickable>
           <wd-grid-item
             use-icon-slot
             use-text-slot
@@ -119,6 +119,7 @@ import {
   safetyMonthlySchedulePage,
   safetyTodoPage,
   propertyMaintenanceListPage,
+  shopPage,
 } from '@/common/pages'
 import {
   getSafetyTodoModules,
@@ -152,6 +153,7 @@ const allModuleList = [
   { id: 3, name: '月调度', url: gridStatic.monthlySchedule, path: safetyMonthlySchedulePage },
   { id: 4, name: '维保计划', url: gridStatic.maintenance, path: propertyMaintenanceListPage },
   { id: 5, name: '电梯档案', url: gridStatic.file, path: liftListPage + '?flag=file' },
+  { id: 6, name: '配件商城', url: gridStatic.shop, path: shopPage + '?urlParams=/index/index' },
 ]
 
 const moduleList = computed(() =>
@@ -288,6 +290,18 @@ $rpx-45: px2rpx(45);
 
   .custom-class-grid {
     padding: $rpx-16 0;
+
+    // 针对 2 列布局的样式优化
+    &:has(.wd-grid--2) {
+      .custom-class-item {
+        padding: $rpx-20 $rpx-16 0 0;
+
+        .grid-item-img {
+          width: $rpx-55; // 可以稍微放大图标
+          height: $rpx-55;
+        }
+      }
+    }
 
     :deep(.custom-class-item) {
       padding: $rpx-16 $rpx-10 0 0;

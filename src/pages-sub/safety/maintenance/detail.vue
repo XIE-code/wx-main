@@ -93,6 +93,8 @@
               </view>
               <view class="project-status" :class="getProjectStatusClass(item.pillType)">
                 {{ getProjectStatusText(item.pillType) }}
+                <text v-if="item.pillType === 3" class="status-detail">（已更换）</text>
+                <text v-if="item.pillType === 4" class="status-detail">（无此项）</text>
               </view>
             </view>
           </view>
@@ -258,8 +260,24 @@ const resolveSignatureImageUrl = (raw?: string) => {
   return raw.startsWith('/') ? `${base}${raw}` : `${base}/${raw}`
 }
 
-const getProjectStatusClass = (type: number) => (type === 1 ? 'status-done' : 'status-pending')
-const getProjectStatusText = (type: number) => (type === 1 ? '已完成' : '待检查')
+const getProjectStatusClass = (type: number) => {
+  const classMap: Record<number, string> = {
+    1: 'status-done', // 已完成 - 绿色
+    2: 'status-pending', // 未处理 - 橙色
+    3: 'status-replaced', // 已更换零件 - 蓝色
+    4: 'status-none', // 没有该项 - 灰色
+  }
+  return classMap[type] || 'status-pending'
+}
+const getProjectStatusText = (type: number) => {
+  const statusMap: Record<number, string> = {
+    1: '已完成',
+    2: '未处理',
+    3: '已更换零件',
+    4: '没有该项',
+  }
+  return statusMap[type] || '待检查'
+}
 
 // ====================== 签名方法 ======================
 const openSignaturePopup = () => {
@@ -736,6 +754,16 @@ $rpx-80: px2rpx(80);
     &.status-done {
       color: #34c759;
       background: #e8f5e9;
+    }
+
+    &.status-replaced {
+      color: #007aff;
+      background: #e3f2fd;
+    }
+
+    &.status-none {
+      color: #8e8e93;
+      background: #f2f2f7;
     }
   }
 }

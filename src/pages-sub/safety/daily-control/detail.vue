@@ -24,6 +24,7 @@
       <wd-loading v-if="loading" />
 
       <template v-else>
+        <!-- 清单信息 -->
         <view v-if="checklistInfo" class="info-card">
           <view class="info-row">
             清单版本：{{ checklistInfo.versionName }}（{{ checklistInfo.versionNo }}）
@@ -35,6 +36,7 @@
 
         <wd-status-tip v-if="formItems.length === 0" type="content" tip="暂无检查项" />
 
+        <!-- 检查项 -->
         <view v-for="group in groupedItems" :key="group.area" class="section">
           <text class="section-title">{{ group.area || '其他' }}</text>
           <view class="check-item" v-for="item in group.items" :key="item.itemId">
@@ -75,12 +77,11 @@
           </view>
         </view>
 
+        <!-- 综合评价 -->
         <view class="section">
           <text class="section-title">当日综合评价</text>
           <template v-if="isFormReadonly">
-            <view class="overall-readonly">
-              {{ selectedOverallLabel || '无' }}
-            </view>
+            <view class="overall-readonly">{{ selectedOverallLabel || '无' }}</view>
           </template>
           <template v-else>
             <view
@@ -95,11 +96,9 @@
           </template>
         </view>
 
-        <!-- 拍照确认区域 -->
+        <!-- 拍照确认 -->
         <view class="section" v-if="canInspectorEdit || canDirectorSign || hasPhoto">
           <text class="section-title">现场拍照确认</text>
-
-          <!-- 隐藏的 Canvas 用于水印 -->
           <canvas
             id="watermarkCanvas"
             type="2d"
@@ -112,9 +111,7 @@
             }"
           ></canvas>
 
-          <!-- 拍照按钮和预览 -->
           <view class="photo-section">
-            <!-- 未拍照时显示拍照按钮（仅安全员可编辑时显示） -->
             <view v-if="!hasPhoto && canInspectorEdit" class="photo-upload-wrapper">
               <wd-upload
                 custom-class="photo-upload"
@@ -133,7 +130,6 @@
               </wd-upload>
             </view>
 
-            <!-- 已拍照显示预览 -->
             <view v-else-if="hasPhoto" class="photo-preview-wrapper">
               <view class="photo-preview">
                 <image :src="photoImg" class="photo-image" mode="aspectFit" />
@@ -141,14 +137,11 @@
                   <text class="watermark-time">{{ photoTime }}</text>
                   <text class="watermark-address">{{ photoAddress }}</text>
                 </view>
-                <!-- 仅安全员可编辑时显示删除按钮 -->
                 <button v-if="canInspectorEdit" class="photo-delete-btn" @click="handleDeletePhoto">
                   ✕
                 </button>
-                <!-- 已提交或负责人查看时显示只读标签 -->
                 <view v-else class="photo-readonly-tag">已提交</view>
               </view>
-              <!-- 仅安全员可编辑时显示重新拍照按钮 -->
               <view v-if="canInspectorEdit" class="photo-actions">
                 <button class="photo-retake-btn" @click="handleRetakePhoto">重新拍照</button>
               </view>
@@ -156,10 +149,10 @@
           </view>
         </view>
 
+        <!-- 签字确认 -->
         <view class="section">
           <text class="section-title">签字确认</text>
 
-          <!-- 安全员签名：填报时可签；已提交后只读回显 -->
           <view class="sign-block">
             <text class="sign-label">安全员签名</text>
             <view
@@ -184,7 +177,6 @@
             <view v-else class="signature-empty">无签名</view>
           </view>
 
-          <!-- 负责人签名：role_type=1/2 且 status=1 时可签；已有则回显 -->
           <view v-if="showDirectorSignSection" class="sign-block">
             <text class="sign-label">负责人签名</text>
             <view
@@ -271,14 +263,20 @@ import {
 import { useUserStore } from '@/store'
 import { maintenanceImgUploadApi } from '@/common/api'
 import { getEnvBaseUrl, getServerOriginUrl } from '@/utils/'
-import { onMounted } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { onMounted, ref, computed } from 'vue'
 import { UploadBeforeUploadOption } from 'wot-design-uni/components/wd-upload/types'
+import dayjs from 'dayjs'
+import QQMapWX from '../../sign-in/qqmap-wx-jssdk.js'
 
 const RESULT_OPTIONS: ChecklistItemResult[] = ['√', '×']
-
 type SignMode = 'inspector' | 'director'
 
+// 腾讯地图
+const qqmapsdk = new QQMapWX({
+  key: import.meta.env.VITE_QQMAP_KEY,
+})
+
+// ==================== 状态 ====================
 const userStore = useUserStore()
 const loading = ref(false)
 const submitting = ref(false)
@@ -287,17 +285,13 @@ const isSignatureFocused = ref(false)
 const signMode = ref<SignMode>('inspector')
 const signatureRef = ref<InstanceType<typeof JpSignature> | null>(null)
 const signatureValue = ref('')
-/** 服务端已保存的安全员签名相对路径 */
 const signatureServerUrl = ref('')
-/** 负责人签名临时路径 / 回显 */
 const directorSignValue = ref('')
 const directorSignImg = ref('')
-/** 服务端已保存的负责人签名相对路径 */
 const directorSignServerUrl = ref('')
 const canvasWidth = ref(0)
 const canvasHeight = ref(0)
 
-// 拍照相关
 const hasPhoto = ref(false)
 const photoImg = ref('')
 const photoTime = ref('')
@@ -315,24 +309,20 @@ const formItems = ref<IDailyCheckItemForm[]>([])
 const overallResult = ref<DailyOverallResult | 0>(0)
 const signatureImg = ref('')
 
-/** role_type：1 主要负责人 / 2 安全总监 / 3 安全员 */
+// ==================== 计算属性 ====================
 const roleTypes = computed(() => {
   const rt = userStore.userInfo.roleType
   if (Array.isArray(rt)) return rt.map(Number).filter((n) => !Number.isNaN(n))
   if (typeof rt === 'number' && !Number.isNaN(rt)) return [rt]
-  return [] as number[]
+  return []
 })
-const isDirectorRole = computed(() => roleTypes.value.some((r) => r === 1 || r === 2))
 
-/** 检查项/综合评价只读：已提交，或负责人角色（不可代填） */
+const isDirectorRole = computed(() => roleTypes.value.some((r) => r === 1 || r === 2))
 const isFormReadonly = computed(() => recordCheckStatus.value === 1 || isDirectorRole.value)
-/** 安全员可编辑填报 */
 const canInspectorEdit = computed(() => !isFormReadonly.value)
-/** status=1 且负责人才可签名；已签则只读 */
 const canDirectorSign = computed(
   () => isDirectorRole.value && recordCheckStatus.value === 1 && !directorSignServerUrl.value,
 )
-/** 展示负责人签名区域：已提交记录，或已有负责人签名，或负责人角色 */
 const showDirectorSignSection = computed(
   () =>
     recordCheckStatus.value === 1 ||
@@ -341,153 +331,119 @@ const showDirectorSignSection = computed(
     !!directorSignServerUrl.value,
 )
 const showSubmit = computed(() => canInspectorEdit.value || canDirectorSign.value)
-
-const selectedOverallLabel = computed(() => {
-  if (!overallResult.value) return ''
-  return DAILY_OVERALL_OPTIONS.find((o) => o.value === overallResult.value)?.label || ''
-})
+const selectedOverallLabel = computed(
+  () => DAILY_OVERALL_OPTIONS.find((o) => o.value === overallResult.value)?.label || '',
+)
 
 const groupedItems = computed(() => {
   const map = new Map<string, IDailyCheckItemForm[]>()
-  for (const item of formItems.value) {
+  formItems.value.forEach((item) => {
     const area = item.area || '其他'
     if (!map.has(area)) map.set(area, [])
     map.get(area)!.push(item)
-  }
+  })
   return Array.from(map.entries()).map(([area, items]) => ({ area, items }))
 })
 
-const setResult = (item: IDailyCheckItemForm, result: ChecklistItemResult) => {
-  if (isFormReadonly.value) return
-  if (item.result === result) {
-    item.result = ''
-    item.itemRemark = ''
-  } else {
-    item.result = result
-    if (result === '√') item.itemRemark = ''
-  }
-}
-
-const setOverallResult = (value: DailyOverallResult) => {
-  if (isFormReadonly.value) return
-  overallResult.value = overallResult.value === value ? 0 : value
-}
-
-/** 将接口返回的相对路径拼接为可访问的完整图片地址（仅域名，不含 /api） */
-function resolveSignatureImageUrl(raw?: string) {
-  const s = raw?.trim()
-  if (!s) return ''
-  if (/^https?:\/\//i.test(s)) return s
-  const base = getServerOriginUrl()
-  return s.startsWith('/') ? `${base}${s}` : `${base}/${s}`
-}
-
-function parseUploadImgUrl(raw: string): string {
+// ==================== 工具函数 ====================
+const resolveImageUrl = (raw?: string) => {
   if (!raw) return ''
+  if (/^https?:\/\//i.test(raw)) return raw
+  const base = getServerOriginUrl()
+  return raw.startsWith('/') ? `${base}${raw}` : `${base}/${raw}`
+}
+
+const parseUploadResult = (raw: string): string => {
   try {
     const data = JSON.parse(raw)
-    if (data.code === '1') {
-      if (typeof data.data === 'string') {
-        return data.data.match(/"imgUrl":"(.*?)"/)?.[1] || data.data
-      }
-      return data.data?.imgUrl || data.data?.url || ''
-    }
-    return data.imgUrl || data.data?.imgUrl || ''
+    const url = data.data?.imgUrl || data.data?.url || data.data
+    return typeof url === 'string' ? url : ''
   } catch {
     return raw.match(/"imgUrl":"(.*?)"/)?.[1] || ''
   }
 }
 
-function uploadImage(filePath: string): Promise<string> {
-  const userStore = useUserStore()
-  const { token } = userStore.userInfo
-  const baseUrl = getEnvBaseUrl()
+const formatAddress = (res: any): string => {
+  const r = res?.result
+  if (!r) return ''
+  if (r.address?.trim()) return r.address.trim()
+  const ac = r.address_component
+  if (ac) {
+    return [ac.nation, ac.province, ac.city, ac.district, ac.street, ac.street_number]
+      .filter(Boolean)
+      .join('')
+  }
+  return r.formatted_addresses?.recommend || ''
+}
 
+const uploadImage = (filePath: string): Promise<string> => {
   return new Promise((resolve, reject) => {
     uni.uploadFile({
-      url: baseUrl + maintenanceImgUploadApi,
+      url: getEnvBaseUrl() + maintenanceImgUploadApi,
       filePath,
       name: 'image',
-      header: { token },
-      success(res) {
-        const ok = res.statusCode === 200 || res.statusCode === 256
-        if (!ok || !res.data) {
-          reject(new Error(`上传失败，状态码：${res.statusCode}`))
+      header: { token: userStore.userInfo.token },
+      success: (res) => {
+        if (res.statusCode !== 200 && res.statusCode !== 256) {
+          reject(new Error(`上传失败：${res.statusCode}`))
           return
         }
-        const raw = typeof res.data === 'string' ? res.data : JSON.stringify(res.data)
-        const imgUrl = parseUploadImgUrl(raw)
-        if (imgUrl) resolve(imgUrl)
-        else reject(new Error('上传图片解析失败'))
+        const url = parseUploadResult(res.data as string)
+        url ? resolve(url) : reject(new Error('解析图片失败'))
       },
       fail: reject,
     })
   })
 }
 
-/** 上传签名并返回服务端图片相对路径 */
-const resolveSignatureUrl = async (): Promise<string> => {
-  if (signatureServerUrl.value) return signatureServerUrl.value
-  const tempPath = signatureValue.value || signatureImg.value
-  if (!tempPath) throw new Error('请先完成安全员签字')
-  return uploadImage(tempPath)
+// ==================== 位置 ====================
+const getLocation = (): Promise<{ address: string }> => {
+  return new Promise((resolve) => {
+    uni.getLocation({
+      type: 'gcj02',
+      success: (res) => {
+        qqmapsdk.reverseGeocoder({
+          location: { latitude: res.latitude, longitude: res.longitude },
+          success: (result: any) => resolve({ address: formatAddress(result) || '日管控检查现场' }),
+          fail: () => resolve({ address: '日管控检查现场' }),
+        })
+      },
+      fail: () => {
+        uni.showToast({ title: '获取位置失败，请检查定位权限', icon: 'none' })
+        resolve({ address: '日管控检查现场' })
+      },
+    })
+  })
 }
 
-const resolveDirectorSignatureUrl = async (): Promise<string> => {
-  if (directorSignServerUrl.value) return directorSignServerUrl.value
-  const tempPath = directorSignValue.value || directorSignImg.value
-  if (!tempPath) throw new Error('请先完成负责人签字')
-  return uploadImage(tempPath)
-}
-
-// 拍照相关方法
+// ==================== 拍照 ====================
 const beforePhotoUpload = async (event: UploadBeforeUploadOption) => {
+  const file = event.files[0]
+  if (!file?.path) {
+    uni.showToast({ title: '获取图片失败', icon: 'none' })
+    return false
+  }
+
   try {
-    const file = event.files[0]
-    if (!file || !file.path) {
-      uni.showToast({ title: '获取图片失败', icon: 'none' })
-      return false
-    }
+    uni.showLoading({ title: '处理图片...', mask: true })
+    const { address } = await getLocation()
+    photoAddress.value = address
 
-    uni.showLoading({ title: '处理图片中...', mask: true })
-
-    // 获取地址信息
-    let address = '日管控检查现场'
-    try {
-      // 如果有位置信息可以在这里获取
-      // 如果有 currentPosition 可以获取地址
-    } catch (e) {
-      console.log('获取地址失败')
-    }
-
-    // 使用封装的水印工具添加水印
-    const watermarkedPath = await processPhotoWithWatermark(file.path, address, [
+    const now = dayjs().format('YYYY-MM-DD HH:mm:ss')
+    const watermarkedPath = await processPhotoWithWatermark(file.path, undefined, [
       '日管控检查',
       `电梯：${elevatorName.value}`,
+      `地址：${address}`,
     ])
 
-    // 保存照片信息
     photoImg.value = watermarkedPath
-    const now = new Date()
-    photoTime.value =
-      now.getFullYear() +
-      '-' +
-      String(now.getMonth() + 1).padStart(2, '0') +
-      '-' +
-      String(now.getDate()).padStart(2, '0') +
-      ' ' +
-      String(now.getHours()).padStart(2, '0') +
-      ':' +
-      String(now.getMinutes()).padStart(2, '0')
-    photoAddress.value = address
+    photoTime.value = now
     hasPhoto.value = true
-
     uni.hideLoading()
     uni.showToast({ title: '拍照成功', icon: 'success' })
-
-    return false // 阻止自动上传
+    return false
   } catch (error) {
-    console.error('拍照处理失败:', error)
+    console.error('拍照失败:', error)
     uni.hideLoading()
     uni.showToast({ title: '拍照处理失败', icon: 'none' })
     return false
@@ -506,22 +462,9 @@ const handleRetakePhoto = () => {
   photoServerUrl.value = ''
 }
 
-const loadChecklist = async () => {
-  loading.value = true
-  try {
-    const res = await postActiveChecklist()
-    checklistInfo.value = res.checklist
-    formItems.value = mapChecklistItems(res.items || [])
-  } catch {
-    uni.showToast({ title: '加载清单失败', icon: 'none' })
-    formItems.value = []
-  } finally {
-    loading.value = false
-  }
-}
-
-function mapChecklistItems(items: IChecklistItem[]) {
-  return items
+// ==================== 数据加载 ====================
+const mapItems = (items: IChecklistItem[]) =>
+  items
     .filter((item) => item.isEnabled === 1)
     .sort((a, b) => a.seq - b.seq)
     .map((item) => ({
@@ -534,13 +477,12 @@ function mapChecklistItems(items: IChecklistItem[]) {
       result: '' as const,
       itemRemark: '',
     }))
-}
 
-function mapChecklistItemsWithResults(
-  checklistItems: IChecklistItem[],
+const mapItemsWithResults = (
+  items: IChecklistItem[],
   resultMap: Map<number, IDailyDetailRecordItem>,
-) {
-  return checklistItems
+) =>
+  items
     .filter((item) => item.isEnabled === 1)
     .sort((a, b) => a.seq - b.seq)
     .map((item) => {
@@ -556,42 +498,52 @@ function mapChecklistItemsWithResults(
         itemRemark: saved?.problemDesc || '',
       }
     })
-}
 
-const loadDailyDetail = async () => {
+const loadChecklist = async () => {
   loading.value = true
   try {
-    const [detailRes, checklistRes] = await Promise.all([
+    const res = await postActiveChecklist()
+    checklistInfo.value = res.checklist
+    formItems.value = mapItems(res.items || [])
+  } catch {
+    uni.showToast({ title: '加载清单失败', icon: 'none' })
+    formItems.value = []
+  } finally {
+    loading.value = false
+  }
+}
+
+const loadDetail = async () => {
+  loading.value = true
+  try {
+    const [detail, checklist] = await Promise.all([
       postGetDailyDetail({ id: dailyCheckId.value }),
       postActiveChecklist(),
     ])
-    checklistInfo.value = checklistRes.checklist
+    const { record, items } = detail
+    const resultMap = new Map(items.map((item) => [item.itemId, item]))
 
-    const resultMap = new Map((detailRes.items || []).map((item) => [item.itemId, item]))
-    formItems.value = mapChecklistItemsWithResults(checklistRes.items || [], resultMap)
+    checklistInfo.value = checklist.checklist
+    formItems.value = mapItemsWithResults(checklist.items || [], resultMap)
+    checkDate.value = record.checkDate || checkDate.value
+    elevatorId.value = record.elevatorId || elevatorId.value
+    overallResult.value = (record.overallResult as DailyOverallResult) || 0
 
-    const { record } = detailRes
-    if (record.checkDate) checkDate.value = record.checkDate
-    if (record.elevatorId) elevatorId.value = record.elevatorId
-    if (record.overallResult) overallResult.value = record.overallResult as DailyOverallResult
     if (record.inspectorSignUrl) {
       signatureServerUrl.value = record.inspectorSignUrl
-      signatureImg.value = resolveSignatureImageUrl(record.inspectorSignUrl)
+      signatureImg.value = resolveImageUrl(record.inspectorSignUrl)
     }
     if (record.directorSignUrl) {
       directorSignServerUrl.value = record.directorSignUrl
-      directorSignImg.value = resolveSignatureImageUrl(record.directorSignUrl)
+      directorSignImg.value = resolveImageUrl(record.directorSignUrl)
     }
-    // ========== 新增：加载已保存的打卡照片 ==========
     if (record.checkinPhotoUrl) {
-      const fullUrl = resolveSignatureImageUrl(record.checkinPhotoUrl)
-      photoImg.value = fullUrl
+      photoImg.value = resolveImageUrl(record.checkinPhotoUrl)
       photoTime.value = record.checkDate || ''
-      photoAddress.value = '日管控检查现场'
+      photoAddress.value = (record as any).checkinAddress || '日管控检查现场'
       hasPhoto.value = true
       photoServerUrl.value = record.checkinPhotoUrl
     }
-    // ========== 新增结束 ==========
     if (record.status === 1) recordCheckStatus.value = 1
   } catch {
     uni.showToast({ title: '加载详情失败', icon: 'none' })
@@ -600,20 +552,33 @@ const loadDailyDetail = async () => {
     loading.value = false
   }
 }
+
+// ==================== 交互 ====================
 const handleBack = () => uni.navigateBack()
 
-onMounted(() => {
-  uni.getSystemInfo({
-    success(res) {
-      canvasWidth.value = res.windowWidth
-      canvasHeight.value = res.windowHeight * 0.8
-    },
-  })
-})
+const setResult = (item: IDailyCheckItemForm, result: ChecklistItemResult) => {
+  if (isFormReadonly.value) return
+  if (item.result === result) {
+    item.result = ''
+    item.itemRemark = ''
+  } else {
+    item.result = result
+    if (result === '√') item.itemRemark = ''
+  }
+}
 
+const setOverallResult = (value: DailyOverallResult) => {
+  if (isFormReadonly.value) return
+  overallResult.value = overallResult.value === value ? 0 : value
+}
+
+// ==================== 签名 ====================
 const openSignaturePopup = (mode: SignMode) => {
-  if (mode === 'inspector' && !canInspectorEdit.value) return
-  if (mode === 'director' && !canDirectorSign.value) return
+  if (
+    (mode === 'inspector' && !canInspectorEdit.value) ||
+    (mode === 'director' && !canDirectorSign.value)
+  )
+    return
   signMode.value = mode
   isSignatureFocused.value = true
   popupVisible.value = true
@@ -625,137 +590,118 @@ const cancelSignature = () => {
   signatureRef.value?.clear()
 }
 
-const undo = () => {
-  signatureRef.value?.undo()
-}
+const undo = () => signatureRef.value?.undo()
 
 const confirmSignature = () => {
-  if (!signatureRef.value) {
-    uni.showToast({ title: '签名组件未加载', icon: 'none' })
-    return
-  }
-  if (signatureRef.value.isEmpty()) {
-    uni.showToast({ title: '请先签字', icon: 'none' })
-    return
-  }
+  if (!signatureRef.value) return uni.showToast({ title: '签名组件未加载', icon: 'none' })
+  if (signatureRef.value.isEmpty()) return uni.showToast({ title: '请先签字', icon: 'none' })
+
   signatureRef.value.canvasToTempFilePath({
     success: (res) => {
-      console.log('签名临时路径:', res.tempFilePath)
-      if (res.isEmpty) {
-        uni.showToast({ title: '请先签字', icon: 'none' })
+      if (res.isEmpty || !res.tempFilePath) {
+        uni.showToast({ title: res.isEmpty ? '请先签字' : '签名生成失败', icon: 'none' })
         return
       }
-      if (res.tempFilePath) {
-        if (signMode.value === 'director') {
-          directorSignServerUrl.value = ''
-          directorSignImg.value = res.tempFilePath
-          directorSignValue.value = res.tempFilePath
-        } else {
-          signatureServerUrl.value = ''
-          signatureImg.value = res.tempFilePath
-          signatureValue.value = res.tempFilePath
-        }
-        popupVisible.value = false
-        isSignatureFocused.value = false
-        uni.showToast({ title: '签名保存成功', icon: 'success' })
+      if (signMode.value === 'director') {
+        directorSignServerUrl.value = ''
+        directorSignImg.value = res.tempFilePath
+        directorSignValue.value = res.tempFilePath
       } else {
-        uni.showToast({ title: '签名图片生成失败', icon: 'none' })
+        signatureServerUrl.value = ''
+        signatureImg.value = res.tempFilePath
+        signatureValue.value = res.tempFilePath
       }
+      popupVisible.value = false
+      isSignatureFocused.value = false
+      uni.showToast({ title: '签名保存成功', icon: 'success' })
     },
     fail: () => uni.showToast({ title: '保存签名失败', icon: 'none' }),
   })
 }
 
-const validateFailRemarks = () => {
-  const failWithoutRemark = formItems.value.filter(
-    (item) => item.result === '×' && !item.itemRemark.trim(),
-  )
-  if (failWithoutRemark.length > 0) {
-    uni.showToast({ title: '不合格项请填写备注', icon: 'none' })
+const resolveSignature = async (type: 'inspector' | 'director') => {
+  if (type === 'inspector') {
+    if (signatureServerUrl.value) return signatureServerUrl.value
+    if (!signatureValue.value && !signatureImg.value) throw new Error('请先完成安全员签字')
+    return uploadImage(signatureValue.value || signatureImg.value)
+  } else {
+    if (directorSignServerUrl.value) return directorSignServerUrl.value
+    if (!directorSignValue.value && !directorSignImg.value) throw new Error('请先完成负责人签字')
+    return uploadImage(directorSignValue.value || directorSignImg.value)
+  }
+}
+
+// ==================== 提交 ====================
+const validate = () => {
+  if (canInspectorEdit.value && !hasPhoto.value) {
+    uni.showToast({ title: '请先拍照确认现场情况', icon: 'none' })
     return false
+  }
+  if (canDirectorSign.value && !directorSignValue.value && !directorSignImg.value) {
+    uni.showToast({ title: '请先完成负责人签字', icon: 'none' })
+    return false
+  }
+  if (!canDirectorSign.value) {
+    const failItems = formItems.value.filter(
+      (item) => item.result === '×' && !item.itemRemark.trim(),
+    )
+    if (failItems.length) {
+      uni.showToast({ title: '不合格项请填写备注', icon: 'none' })
+      return false
+    }
+    if (formItems.value.some((item) => item.resultType === 1 && !item.result)) {
+      uni.showToast({ title: '请完成全部检查项', icon: 'none' })
+      return false
+    }
+    if (!overallResult.value) {
+      uni.showToast({ title: '请选择当日综合评价', icon: 'none' })
+      return false
+    }
+    if (!signatureValue.value && !signatureImg.value) {
+      uni.showToast({ title: '请先完成安全员签字', icon: 'none' })
+      return false
+    }
   }
   return true
 }
 
-const buildFilledItems = () =>
-  formItems.value
+const buildParams = () => ({
+  id: dailyCheckId.value || undefined,
+  elevatorId: elevatorId.value,
+  checkDate: checkDate.value,
+  items: formItems.value
     .filter((item) => item.result)
     .map((item) => ({
       item_id: item.itemId,
       result: toChecklistItemResultValue(item.result as ChecklistItemResult),
       remark: item.result === '×' ? item.itemRemark.trim() : undefined,
-    }))
-
-const validateForm = () => {
-  // 检查是否拍照
-  if (canInspectorEdit.value && !hasPhoto.value) {
-    uni.showToast({ title: '请先拍照确认现场情况', icon: 'none' })
-    return false
-  }
-
-  if (canDirectorSign.value) {
-    if (!directorSignValue.value && !directorSignImg.value) {
-      uni.showToast({ title: '请先完成负责人签字', icon: 'none' })
-      return false
-    }
-    return true
-  }
-
-  if (!validateFailRemarks()) return false
-  const unfinished = formItems.value.filter((item) => item.resultType === 1 && !item.result)
-  if (unfinished.length > 0) {
-    uni.showToast({ title: '请完成全部检查项', icon: 'none' })
-    return false
-  }
-  if (!overallResult.value) {
-    uni.showToast({ title: '请选择当日综合评价', icon: 'none' })
-    return false
-  }
-  if (!signatureValue.value && !signatureImg.value) {
-    uni.showToast({ title: '请先完成安全员签字', icon: 'none' })
-    return false
-  }
-  return true
-}
+    })),
+  overallResult: overallResult.value as DailyOverallResult,
+})
 
 const submitRecord = async (forceStop?: 1) => {
   submitting.value = true
   try {
-    // 上传照片
-    let photoUrl = ''
-    if (photoImg.value) {
-      try {
-        const uploadResult = await uploadImage(photoImg.value)
-        const parsedUrl = parseUploadImgUrl(uploadResult)
-        photoUrl = parsedUrl || uploadResult
-        photoServerUrl.value = photoUrl
-      } catch (error) {
-        console.error('上传照片失败:', error)
-        uni.showToast({ title: '上传照片失败', icon: 'none' })
-        submitting.value = false
-        return
-      }
+    let photoUrl = photoServerUrl.value || ''
+    if (photoImg.value && !photoServerUrl.value) {
+      const result = await uploadImage(photoImg.value)
+      photoUrl = parseUploadResult(result) || result
+      photoServerUrl.value = photoUrl
     }
 
-    const inspectorSignUrl = await resolveSignatureUrl()
-    const res = await postSubmitDaily({
-      id: dailyCheckId.value || undefined,
-      elevatorId: elevatorId.value,
-      checkDate: checkDate.value,
-      items: buildFilledItems(),
-      overallResult: overallResult.value as DailyOverallResult,
+    const params = {
+      ...buildParams(),
       forceStop,
-      inspectorSignUrl,
+      inspectorSignUrl: await resolveSignature('inspector'),
       checkinPhotoUrl: photoUrl,
-    })
-    console.log('提交响应:', res)
+      checkinAddress: photoAddress.value,
+    } as any
 
+    const res = await postSubmitDaily(params)
     if (res) {
       uni.showToast({ title: '提交成功', icon: 'success' })
       uni.$emit('refreshDailyList')
-      setTimeout(() => uni.navigateBack(), 1500)
-    } else {
-      uni.showToast({ title: '提交失败，请重试', icon: 'none' })
+      setTimeout(uni.navigateBack, 1500)
     }
   } catch (error) {
     console.error('提交失败:', error)
@@ -766,77 +712,61 @@ const submitRecord = async (forceStop?: 1) => {
 }
 
 const handleSubmit = async () => {
-  if (!validateForm()) return
+  if (!validate()) return
 
-  // 如果是负责人签名模式
   if (canDirectorSign.value) {
     submitting.value = true
     try {
       let photoUrl = photoServerUrl.value || ''
       if (photoImg.value && !photoServerUrl.value) {
-        try {
-          const uploadResult = await uploadImage(photoImg.value)
-          const parsedUrl = parseUploadImgUrl(uploadResult)
-          photoUrl = parsedUrl || uploadResult
-          photoServerUrl.value = photoUrl
-        } catch (error) {
-          console.error('上传照片失败:', error)
-        }
+        const result = await uploadImage(photoImg.value)
+        photoUrl = parseUploadResult(result) || result
+        photoServerUrl.value = photoUrl
       }
 
-      const directorSignUrl = await resolveDirectorSignatureUrl()
-      const res = await postSubmitDaily({
-        id: dailyCheckId.value || undefined,
-        elevatorId: elevatorId.value,
-        checkDate: checkDate.value,
-        items: buildFilledItems(),
-        overallResult: overallResult.value as DailyOverallResult,
+      const params = {
+        ...buildParams(),
         inspectorSignUrl: signatureServerUrl.value || undefined,
-        directorSignUrl,
+        directorSignUrl: await resolveSignature('director'),
         checkinPhotoUrl: photoUrl,
-      })
+        checkinAddress: photoAddress.value,
+      } as any
+
+      const res = await postSubmitDaily(params)
       if (res?.id) dailyCheckId.value = res.id
-      directorSignServerUrl.value = directorSignUrl
+      directorSignServerUrl.value = params.directorSignUrl
       uni.showToast({ title: '签名提交成功', icon: 'success' })
-      setTimeout(() => uni.navigateBack(), 1500)
-    } catch (err: unknown) {
-      const msg =
-        err instanceof Error
-          ? err.message
-          : typeof (err as { msg?: string })?.msg === 'string'
-            ? (err as { msg: string }).msg
-            : '提交失败'
-      uni.showToast({ title: msg, icon: 'none' })
+      setTimeout(uni.navigateBack, 1500)
+    } catch (err) {
+      uni.showToast({ title: (err as any)?.msg || '提交失败', icon: 'none' })
     } finally {
       submitting.value = false
     }
     return
   }
 
-  // 安全员提交：如果存在重大隐患，弹窗确认是否停梯
   if (overallResult.value === 3) {
     uni.showModal({
       title: '重大隐患确认',
       content: '存在重大隐患，是否停梯？',
       confirmText: '停梯',
       cancelText: '不停梯',
-      success: (res) => {
-        if (res.confirm) {
-          submitRecord(1) // 停梯
-        } else if (res.cancel) {
-          submitRecord() // 不停梯
-        }
-      },
-      fail: () => {
-        uni.showToast({ title: '无法打开确认框，请重试', icon: 'none' })
-      },
+      success: (res) => submitRecord(res.confirm ? 1 : undefined),
     })
     return
   }
-
-  // 没有重大隐患，直接提交
   await submitRecord()
 }
+
+// ==================== 生命周期 ====================
+onMounted(() => {
+  uni.getSystemInfo({
+    success: (res) => {
+      canvasWidth.value = res.windowWidth
+      canvasHeight.value = res.windowHeight * 0.8
+    },
+  })
+})
 
 onLoad((options) => {
   elevatorId.value = Number(options?.elevatorId)
@@ -845,22 +775,28 @@ onLoad((options) => {
   dailyCheckId.value = Number(options?.dailyCheckId || 0)
   recordCheckStatus.value = Number(options?.checkStatus ?? -1)
 
-  // 已提交：加载详情（安全员查看 / 负责人签名）
+  if (canInspectorEdit.value) {
+    uni.authorize({
+      scope: 'scope.userLocation',
+      success: () => console.log('定位授权成功'),
+      fail: () => console.log('定位授权失败'),
+    })
+  }
+
   if (dailyCheckId.value > 0 && recordCheckStatus.value === 1) {
-    loadDailyDetail()
+    loadDetail()
     return
   }
 
-  // 负责人不可代填日管控
   if (isDirectorRole.value) {
     uni.showToast({ title: '请等待安全员提交后再签名', icon: 'none' })
-    setTimeout(() => uni.navigateBack(), 1500)
+    setTimeout(uni.navigateBack, 1500)
     return
   }
 
   if (!elevatorId.value) {
     uni.showToast({ title: '缺少电梯信息', icon: 'none' })
-    setTimeout(() => uni.navigateBack(), 1500)
+    setTimeout(uni.navigateBack, 1500)
     return
   }
   loadChecklist()
@@ -876,13 +812,11 @@ onLoad((options) => {
     @extend %flex-center;
     gap: $rpx-12;
     justify-content: flex-start;
-
     .title {
       @extend %font-size-lg;
       font-weight: 600;
     }
   }
-
   .header-sub {
     @extend %font-size-sm;
     margin-top: $rpx-4;
@@ -916,7 +850,6 @@ onLoad((options) => {
   @extend %font-size-sm;
   margin-top: $rpx-8;
   color: $color-green;
-
   &.pending {
     color: $color-secondary;
   }
@@ -935,21 +868,17 @@ onLoad((options) => {
   gap: $rpx-8;
   padding: $rpx-12 0;
   border-bottom: $rpx-1 solid $color-border;
-
   .check-seq {
     flex-shrink: 0;
     @extend %font-size-sm;
     color: $color-gray-70;
   }
-
   .check-body {
     flex: 1;
   }
-
   .check-name {
     font-weight: 600;
   }
-
   .check-standard {
     @extend %font-size-sm;
     margin: $rpx-4 0 $rpx-8;
@@ -961,7 +890,6 @@ onLoad((options) => {
   @extend %flex-center;
   gap: $rpx-12;
   justify-content: flex-start;
-
   .result-btn {
     @extend %flex-center;
     width: $rpx-48;
@@ -971,14 +899,11 @@ onLoad((options) => {
     color: $color-gray-70;
     background: #f5f5f5;
     border-radius: $rpx-8;
-
     &.active {
       color: $color-white;
-
       &.pass {
         background: $color-green;
       }
-
       &.fail {
         background: $color-bg-red;
       }
@@ -988,14 +913,12 @@ onLoad((options) => {
 
 .item-remark {
   margin-top: $rpx-8;
-
   .item-remark-label {
     @extend %font-size-sm;
     display: block;
     margin-bottom: $rpx-4;
     color: $color-bg-red;
   }
-
   .item-remark-text {
     @extend %font-size-sm;
     color: $color-gray-90;
@@ -1010,11 +933,9 @@ onLoad((options) => {
   margin-bottom: $rpx-8;
   background: #f5f5f5;
   border-radius: $rpx-8;
-
   &.active {
     background: rgba(83, 157, 243, 0.12);
   }
-
   .overall-radio {
     flex-shrink: 0;
     width: $rpx-20;
@@ -1022,13 +943,11 @@ onLoad((options) => {
     margin-top: $rpx-2;
     border: $rpx-2 solid $color-gray-70;
     border-radius: 50%;
-
     &.checked {
       border-color: $color-primary;
       box-shadow: inset 0 0 0 $rpx-4 $color-primary;
     }
   }
-
   .overall-label {
     flex: 1;
     @extend %font-size-base;
@@ -1050,11 +969,9 @@ onLoad((options) => {
   color: #999;
   background: #f5f5f5;
   border-radius: $rpx-10;
-
   &.readonly {
     border: $rpx-1 solid $color-border;
   }
-
   .signature-img {
     width: 100%;
     height: 100%;
@@ -1064,7 +981,6 @@ onLoad((options) => {
 
 .sign-block {
   margin-bottom: $rpx-16;
-
   .sign-label {
     @extend %font-size-sm;
     display: block;
@@ -1117,7 +1033,6 @@ onLoad((options) => {
 
 .action-row {
   margin-top: $rpx-24;
-
   .btn-submit {
     width: 100%;
     padding: $rpx-12;
@@ -1127,21 +1042,16 @@ onLoad((options) => {
   }
 }
 
-// 拍照样式
-// 拍照样式
 .photo-section {
   .photo-upload-wrapper {
     width: 100%;
-
     :deep(.wd-upload) {
       --wot-upload-size: 100%;
       width: 100% !important;
       display: block !important;
-
       .wd-upload__wrapper {
         width: 100% !important;
       }
-
       .wd-upload__mask {
         background: transparent;
         width: 100% !important;
@@ -1160,19 +1070,14 @@ onLoad((options) => {
     background: #f5f5f5;
     border: 2rpx dashed #cccccc;
     border-radius: 10rpx;
-    box-sizing: border-box;
-
     .photo-icon {
       font-size: 80rpx;
       margin-bottom: 20rpx;
     }
-
     .photo-text {
       font-size: 32rpx;
       color: #999;
-      font-weight: 400;
     }
-
     .photo-tip {
       font-size: 24rpx;
       color: #999;
@@ -1182,7 +1087,6 @@ onLoad((options) => {
 
   .photo-preview-wrapper {
     width: 100%;
-
     .photo-preview {
       position: relative;
       width: 100%;
@@ -1191,14 +1095,12 @@ onLoad((options) => {
       overflow: hidden;
       background: #f5f5f5;
       border: 1rpx solid #e0e0e0;
-
       .photo-image {
         width: 100%;
         height: 100%;
         display: block;
         object-fit: contain;
       }
-
       .photo-watermark-info {
         position: absolute;
         bottom: 0;
@@ -1209,18 +1111,15 @@ onLoad((options) => {
         display: flex;
         flex-direction: column;
         gap: 4rpx;
-
         .watermark-time {
           font-size: 24rpx;
           color: #fff;
         }
-
         .watermark-address {
           font-size: 22rpx;
           color: rgba(255, 255, 255, 0.8);
         }
       }
-
       .photo-delete-btn {
         position: absolute;
         top: 16rpx;
@@ -1239,11 +1138,9 @@ onLoad((options) => {
         line-height: 1;
       }
     }
-
     .photo-actions {
       margin-top: 20rpx;
       width: 100%;
-
       .photo-retake-btn {
         width: 100%;
         padding: 20rpx;
@@ -1256,7 +1153,7 @@ onLoad((options) => {
     }
   }
 }
-// 只读标签
+
 .photo-readonly-tag {
   position: absolute;
   top: 16rpx;

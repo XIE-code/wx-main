@@ -403,7 +403,7 @@ export async function processPhotoWithWatermark(
 ): Promise<string> {
   try {
     const watermarkedPath = await addWatermark(filePath, {
-      address: address || '未知位置',
+      address: address,
       customTexts: customTexts || ['维保签到照片'],
       canvasWidth: 400,
       canvasHeight: 300,
