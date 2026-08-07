@@ -15,6 +15,8 @@ import {
   liftWarningFeedbackApi,
   mainDetailApi,
   mainProjectApi,
+  maintenanceAdjustPlanTimeApi,
+  maintenanceBatchSignatureApi,
 } from '@/common/api'
 import { http } from '@/utils/http'
 import {
@@ -43,9 +45,13 @@ import {
   ILiftWarningFeedbackResponse,
   IMaintenanceProjectParams,
   IMaintenanceProjectResponse,
+  IUpdatePlanTimeParams,
+  IUpdatePlanTimeResponse,
+  IPropertySignatureBatchShareParams,
+  IPropertySignatureBatchShareResponse,
 } from './type'
 
-/* 维修列表 */
+/* 维修工单列表 */
 export const postMaintenanceList = (params: IMaintenanceListParams) => {
   return http.post<IMaintenanceListResponse>(maintenanceListApi, params)
 }
@@ -97,6 +103,11 @@ export const postPropertySignatureCheckShare = (params: IPropertySignatureCheckS
   return http.post<IPropertySignatureCheckShareData>(maintenanceSignatureCheckShareApi, params)
 }
 
+/** 分享场景物业批量签字 */
+export const postMaintenanceBatchSignature = (params: IPropertySignatureBatchShareParams) => {
+  return http.post<IPropertySignatureBatchShareResponse>(maintenanceBatchSignatureApi, params)
+}
+
 /** 分享场景维保明细 */
 export const postMaintenanceMainProjectShare = (params: IMaintenanceProjectShareParams) => {
   return http.post<IMaintenanceProjectShareData>(maintenanceMainProjectShareApi, params)
@@ -134,4 +145,9 @@ export const postMainDetail = (params: IMaintenanceDetailParams) => {
  */
 export const postMaintenanceProject = (params: IMaintenanceProjectParams) => {
   return http.post<IMaintenanceProjectResponse>(mainProjectApi, params)
+}
+
+// 维保工单调整计划时间
+export const postUpdatePlanTime = (params: IUpdatePlanTimeParams) => {
+  return http.post<IUpdatePlanTimeResponse>(maintenanceAdjustPlanTimeApi, params)
 }

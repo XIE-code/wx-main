@@ -81,6 +81,13 @@
       }
     },
     {
+      "path": "pages/maintenance/maintenance copy 2",
+      "type": "page",
+      "style": {
+        "navigationBarTitleText": "保养"
+      }
+    },
+    {
       "path": "pages/maintenance/maintenance",
       "type": "page",
       "style": {
@@ -136,6 +143,14 @@
           "layout": "default",
           "style": {
             "navigationBarTitleText": "维保人员实时位置"
+          }
+        },
+        {
+          "path": "repair/adjust-plan-time",
+          "type": "page",
+          "layout": "default",
+          "style": {
+            "navigationBarTitleText": "调整维保计划时间"
           }
         },
         {
@@ -391,6 +406,10 @@
           "style": {
             "navigationBarTitleText": "周排查"
           }
+        },
+        {
+          "path": "sign-in/page/property-sign",
+          "type": "page"
         }
       ]
     }

@@ -67,6 +67,7 @@
           >
             <text>已完成</text>
             <wd-button
+              v-if="showWithdraw"
               type="text"
               custom-style="display:flex;color: #f0883a;height:1rem;"
               @click="handleRevoke(row)"
@@ -83,6 +84,7 @@
               <view class="truncate-cell">{{ row.pillRemark }}</view>
             </wd-tooltip>
             <wd-button
+              v-if="showWithdraw"
               type="text"
               custom-style="display:flex;color: #f0883a;height:1rem;"
               @click="handleRevoke(row)"
@@ -164,6 +166,16 @@ const props = defineProps({
     default: true,
   },
 })
+
+const showWithdraw = ref(true)
+watch(
+  () => props.showSelectButtons,
+  (val) => {
+    // 当 showSelectButtons 为 false 时，隐藏撤回按钮
+    showWithdraw.value = val !== false
+  },
+  { immediate: true },
+)
 
 const getFaultList = () => {
   http

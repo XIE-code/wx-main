@@ -26,6 +26,7 @@ export const maintenanceSignatureShareApi = '/MaintShare/signature_share'
 export const maintenanceSignatureCheckShareApi = '/MaintShare/signature_check_share'
 /** 分享场景维保明细 */
 export const maintenanceMainProjectShareApi = '/MaintShare/get_main_project_share'
+export const maintenanceBatchSignatureApi = '/maintShare/signature_batch_share' // 分享场景物业批量签字
 export const maintenanceListApi = '/maint/main_order' // 维保工单列表
 /** 物业端维保工单列表（按74号令绑定电梯） */
 export const propertyMaintenanceListApi = '/maint/property_main_order'
@@ -38,6 +39,8 @@ export const maintainerLocationApi = '/maintainerLocation' // 维保人员实时
 export const maintainerListApi = '/maintainerLocation/maintainer_list' // 维保人员列表（企业端）
 export const maintainerRealtimeLocationsApi = '/maintainerLocation/realtime_locations' // 每人最新一条实时定位
 export const TodayMaintenanceApi = '/maint/fault_today' // 今日维保清单
+// 维保工单调整计划时间
+export const maintenanceAdjustPlanTimeApi = '/maint/update_plan_time'
 
 export const liftWarningDetailApi = '/earlyWarning/infoList' // 电梯预警记录详情列表
 export const liftWarningAccelerationApi = '/earlyWarning/accelInfo' // 电梯预警记录加速度数据

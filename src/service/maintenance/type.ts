@@ -26,6 +26,8 @@ export interface IMaintenanceItem {
   registerCode: string // 电梯注册码
   isMaintain: isMaintainType // 维保状态 1：待维保， 2：已维保 ：3：进行中：4：逾期签到
   isMaintainTan: 0 | 1 // 提交维保记录，0：未提交，1：已提交
+  is_property_sign: 0 | 1 // 物业端是否已签，0：未签，1：已签
+  isPropertySign: 0 | 1 // 物业端是否已签，0：未签，1：已签
   maintType?: string // 维保类型
   maintTime?: string // 维保日期 Y-m-d
 }
@@ -399,4 +401,95 @@ export interface IMaintenanceProjectResponse {
   data: {
     list: IMaintenanceProjectItem[]
   }
+}
+/**
+ * 调整维保计划时间 - 请求参数
+ */
+export interface IUpdatePlanTimeParams {
+  /** 维保计划/维保单ID */
+  id: number
+  /** 新的计划维保时间，格式：Y-m-d、Y-m-d H:i:s 或时间戳 */
+  maint_time: string
+  /** 维保间隔天数；不传则使用维保计划当前间隔，默认15天 */
+  intervals?: number
+}
+
+/**
+ * 调整维保计划时间 - 响应数据
+ */
+export interface IUpdatePlanTimeData {
+  /** 维保单ID */
+  id: number
+  /** 修改前的计划时间 Y-m-d H:i:s */
+  old_time: string
+  /** 修改后的计划时间 Y-m-d H:i:s */
+  new_time: string
+  /** 本次使用的维保间隔天数 */
+  intervals: number
+  /** 同步更新的后续排班数量 */
+  updated_count: number
+  /** 提示信息 */
+  message: string
+}
+
+/**
+ * 调整维保计划时间 - 响应结果
+ */
+export interface IUpdatePlanTimeResponse {
+  /** 业务代码 */
+  code: number
+  /** 业务信息 */
+  message: string
+  /** 业务数据 */
+  data: IUpdatePlanTimeData
+}
+// 在 type.ts 中添加
+
+/**
+ * 分享场景物业批量签字 - 请求参数
+ */
+export interface IPropertySignatureBatchShareParams {
+  /** 维保单ID列表，同一张签名写入这些工单；须包含签发凭证对应的工单 */
+  ids: number[]
+  /** 分享凭证，须与 ids 中某一工单匹配 */
+  sign_token: string
+  /** 签名图片相对路径，与 img_upload_share 一致 */
+  image: string
+  /** 物业备注 three_remark，写入本次全部工单 */
+  remark?: string
+}
+
+/**
+ * 分享场景物业批量签字 - 失败明细
+ */
+export interface IPropertySignatureBatchFailItem {
+  /** 维保单ID */
+  id: number
+  /** 失败原因 */
+  reason: string
+}
+
+/**
+ * 分享场景物业批量签字 - 响应数据
+ */
+export interface IPropertySignatureBatchShareData {
+  /** 本次使用的签名路径 */
+  image: string
+  /** 签字成功数量 */
+  success_count: number
+  /** 失败数量 */
+  fail_count: number
+  /** 签字成功的维保单ID列表 */
+  success_ids: number[]
+  /** 失败明细，元素含 id、reason */
+  failed: IPropertySignatureBatchFailItem[]
+}
+
+/**
+ * 分享场景物业批量签字 - 完整响应
+ */
+export interface IPropertySignatureBatchShareResponse {
+  code: number
+  message: string
+  data: IPropertySignatureBatchShareData
 }

@@ -43,6 +43,7 @@
         <view>维保状态： {{ getMaintenanceType(maintenance.isMaintain) }}</view>
         <view>注册代码： {{ maintenance.registerCode ?? liftInfo.registerCode }}</view>
         <view>出厂编号： {{ maintenance.factoryCode ?? liftInfo.factoryCode }}</view>
+        <view>当前位置： {{ currentPosition.address }}</view>
 
         <!-- 已维保且使用单位未签字：在出厂编号下方展示转发入口 -->
         <view
@@ -68,21 +69,30 @@
         </view>
 
         <!-- 	维保状态,1：待维保， 2：已维保 ：3：进行中：4：逾期签到   -->
-        <!-- <view v-if="maintenance.isMaintain === 3" class="sign-in"> -->
         <view v-if="maintenance.isMaintain === 1" class="sign-in">
           <button
             hover-class="button-hover"
             @click="handleSignIn"
             class="btn-sign"
+            :class="{ 'btn-sign-disabled': !isDateOperable }"
             :style="
-              signInDistance <= 500
+              isDateOperable && signInDistance <= 500
                 ? 'background-color: #87cefa; color: white'
                 : 'background-color: lightgray; color: white'
             "
+            :disabled="!isDateOperable"
           >
-            {{ `${signInDistance <= 500 ? '点击签到' : '距离过远'}` }}
+            {{ getButtonText() }}
           </button>
-          <view>当前位置： {{ currentPosition.address }}</view>
+          <!-- 显示日期状态提示 -->
+          <view
+            v-if="!isDateOperable"
+            class="date-hint"
+            style="margin-top: 20rpx; color: red; font-size: 28rpx; font-weight: bold"
+          >
+            ⚠️ 维保日期为 {{ dayjs(maintenance.maintTime).format('YYYY-MM-DD') }}，仅限当天签到
+          </view>
+
           <view style="margin-top: 80rpx">
             <wd-table border :data="faultRecordData" height="400">
               <wd-table-col align="center" width="25%" prop="elevatorName" label="电梯名称" />
@@ -190,11 +200,11 @@
         </view>
 
         <!-- 	维保状态,1：待维保， 2：已维保 ：3：进行中：4：逾期签到   -->
-        <!-- <view v-if="maintenance.isMaintain === 1" class="clock-in"> -->
         <view v-if="maintenance.isMaintain === 3" class="clock-in">
           <template v-if="isMaintainingTableState === true">
             <maintenance-table
               :id="id"
+              :showSelectButtons="true"
               @changeState="
                 () => {
                   isMaintainingTableState = false
@@ -348,7 +358,7 @@ import {
   postMaintenanceSignature,
   postMaintenanceSignIn,
   postPropertyShareTicket,
-} from '@/service/maintenance/maintenance' // getTodayMaintenance: 电梯故障记录统计
+} from '@/service/maintenance/maintenance'
 import { IElevatorInfo, IMaintenanceBasis, IAiProposalCheckItem } from '@/service/maintenance/type'
 /* utils */
 import { getEnvBaseUrl, getServerOriginUrl } from '@/utils'
@@ -908,31 +918,70 @@ function getAddress() {
   )
 }
 
+const isToday = computed(() => {
+  const maintDate = maintenance.value.maintTime
+  if (!maintDate) return false
+  const today = dayjs().format('YYYY-MM-DD')
+  const planDate = dayjs(maintDate).format('YYYY-MM-DD')
+  return planDate === today
+})
+
+const isDateOperable = computed(() => {
+  const maintDate = maintenance.value.maintTime
+  if (!maintDate) return false
+  const today = dayjs().format('YYYY-MM-DD')
+  const planDate = dayjs(maintDate).format('YYYY-MM-DD')
+  return planDate === today
+})
+
+const getButtonText = () => {
+  if (!isDateOperable.value) {
+    const maintDate = maintenance.value.maintTime
+    const planDate = maintDate ? dayjs(maintDate).format('YYYY-MM-DD') : '未知日期'
+    return `非维保日 (${planDate})`
+  }
+  return signInDistance.value <= 500 ? '点击签到' : '距离过远'
+}
+
 // 点击签到
 function handleSignIn() {
-  // 切换签到状态
-  const distance = signInDistance.value
-  if (distance > 500) {
+  // ===== 日期校验 =====
+  const maintDate = maintenance.value.maintTime
+  if (!maintDate) {
     uni.showToast({
-      title: '距离签到位置太远',
+      title: '维保计划日期不存在',
       icon: 'none',
     })
     return
   }
 
+  // 距离校验
+  const distance = signInDistance.value
+  if (distance > 500) {
+    uni.showToast({
+      title: '距离签到位置太远（需在500米内）',
+      icon: 'none',
+    })
+    return
+  }
+
+  // 执行签到
   postMaintenanceSignIn({ id: maintenance.value.id, is_qan: maintenance.value.iden })
     .then((result) => {
       uni.showToast({
         title: '签到成功',
-        icon: 'none',
+        icon: 'success',
       })
       maintenance.value.isMaintain = 3
     })
     .catch((err) => {
       console.log('postSignIn err:>> ', err)
+      uni.showToast({
+        title: err?.msg || '签到失败，请重试',
+        icon: 'none',
+      })
     })
 }
-
 const hasWatermark = ref(false)
 
 // Canvas

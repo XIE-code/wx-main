@@ -77,7 +77,6 @@
           </view>
         </template>
         <!-- 签到区域 -->
-        <!-- <view v-if="repairInfo.repairType === 3" class="sign-in"> -->
         <view v-if="repairInfo.repairType === 1" class="sign-in">
           <button
             hover-class="button-hover"
@@ -94,7 +93,6 @@
           <view>当前位置： {{ currentPosition.address }}</view>
         </view>
         <!-- 打卡区域 -->
-        <!-- <view v-else-if="repairInfo.repairType === 1" class="clock-in"> -->
         <view v-else-if="repairInfo.repairType === 3" class="clock-in">
           <text>拍照打卡：</text>
 
@@ -126,33 +124,27 @@
             <button @click="handleClearUploadImg" class="btn-upload">X</button>
           </view>
 
-          <!-- 签名区域 -->
-          <text>签名：</text>
+          <!-- 签名区域 - 使用弹窗签名方式 -->
+          <text>维保签名：</text>
           <view
             class="signature-box"
-            @click.stop="focusSignature"
+            @click.stop="openSignaturePopup"
             :style="{
               width: '100%',
               height: '500rpx',
               border: isSignatureFocused ? '2px solid #4a90e2' : '2px solid #cccccc',
               borderRadius: '10rpx',
               backgroundColor: '#f5f5f5',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#999',
             }"
           >
-            <jp-signature
-              ref="signatureRef"
-              :style="{
-                width: '100%',
-                height: '90%',
-                borderRadius: '10rpx',
-                backgroundColor: '#f5f5f5',
-              }"
-            ></jp-signature>
-          </view>
-          <view class="signature-btn-list">
-            <button class="btn-clear" @click="clear">清空</button>
-            <button class="btn-reset" @click="undo">撤消</button>
-            <button class="btn-save" @click="save">保存</button>
+            <template v-if="signatureImg">
+              <image :src="signatureImg" class="signature-img" mode="aspectFit" />
+            </template>
+            <template v-else>点击此处签名</template>
           </view>
 
           <button class="btn-submit" @click="handleSubmit">提交</button>
@@ -160,6 +152,30 @@
       </view>
     </view>
   </wrapper>
+
+  <!-- 签名弹窗 -->
+  <view v-if="popupVisible" class="popup-mask" @touchmove.stop.prevent>
+    <view class="popup-content">
+      <text class="popup-title">维保签名</text>
+
+      <JpSignature
+        ref="signatureRef"
+        canvasId="signCanvas"
+        :width="canvasWidth"
+        :height="canvasHeight"
+        :lineColor="'#000'"
+        :lineWidth="4"
+      />
+
+      <view class="popup-actions">
+        <button @click="cancelSignature" style="width: 200rpx; height: 80rpx">取消</button>
+        <button type="warn" @click="undo" style="width: 200rpx; height: 80rpx">撤消</button>
+        <button type="primary" @click="confirmSignature" style="width: 200rpx; height: 80rpx">
+          确认
+        </button>
+      </view>
+    </view>
+  </view>
 </template>
 
 <script lang="ts" setup>
@@ -197,7 +213,6 @@ const remark = ref('')
 
 // 地图服务初始化
 const qqmapsdk = new QQMapWX({
-  // QQMap key 从环境变量读取，避免硬编码
   key: (import.meta.env.VITE_QQMAP_KEY as string) || '',
 })
 
@@ -211,29 +226,90 @@ const liftInfo = ref<Partial<IElevatorInfo>>({
   latitude: 0,
 })
 
+// 签名弹窗相关
+const popupVisible = ref(false)
+const canvasWidth = ref(0)
+const canvasHeight = ref(0)
+
 // 签名区域聚焦状态
 const isSignatureFocused = ref(false)
-// 点击签名区域触发状态
-const focusSignature = () => {
+
+// 签名回显图片
+const signatureImg = ref<string>('')
+
+// 获取屏幕尺寸用于弹窗签名
+onMounted(() => {
+  uni.getSystemInfo({
+    success(res) {
+      canvasWidth.value = res.windowWidth
+      canvasHeight.value = res.windowHeight * 0.8
+    },
+  })
+})
+
+// 点击签名区域打开弹窗
+const openSignaturePopup = () => {
+  uni.pageScrollTo({ scrollTop: 0, duration: 0 })
   isSignatureFocused.value = true
-  // 阻止页面滚动
-  document.body.style.overflow = 'hidden'
+  popupVisible.value = true
 }
-// 点击页面其他区域时会失去焦点
+
+// 取消签名
+const cancelSignature = () => {
+  popupVisible.value = false
+  isSignatureFocused.value = false
+  signatureRef.value?.clear()
+}
+
+// 点击页面其他区域时失去焦点
 const blurSignature = () => {
   isSignatureFocused.value = false
 }
 
-// 保存签名
-const maintenance = ref({
-  maintType: '',
-  id: null,
-})
-
-// 签名相关
+// 签名组件引用
 const signatureRef = ref<InstanceType<typeof JpSignature> | null>(null)
 const signatureValue = ref()
-// 保存签名
+
+// 确认签名（弹窗中确认）
+const confirmSignature = async () => {
+  if (!signatureRef.value) {
+    uniShowToast('签名组件未加载')
+    return
+  }
+  if (signatureRef.value.isEmpty()) {
+    uniShowToast('请先签字')
+    return
+  }
+  signatureRef.value.canvasToTempFilePath({
+    success: (res) => {
+      if (res.isEmpty) {
+        uniShowToast('请先签字')
+        return
+      }
+      if (res.tempFilePath) {
+        signatureImg.value = res.tempFilePath
+        signatureValue.value = res.tempFilePath
+        popupVisible.value = false
+        isSignatureFocused.value = false
+        uniShowToast('签名保存成功')
+      } else {
+        uniShowToast('签名图片生成失败')
+      }
+    },
+    fail: () => {
+      uniShowToast('保存签名失败')
+    },
+  })
+}
+
+// 撤销签名（弹窗中撤销）
+const undo = () => {
+  if (signatureRef.value) {
+    signatureRef.value.undo()
+  }
+}
+
+// 保存签名（用于 handleSubmit 中获取签名）
 const save = () => {
   return new Promise((resolve, reject) => {
     if (!signatureRef.value) {
@@ -250,27 +326,10 @@ const save = () => {
         reject(err)
       },
     })
-  }).finally(() => {
-    isSignatureFocused.value = false // 保存后取消聚焦状态
   })
 }
 
-// 清空签名
-const clear = () => {
-  if (signatureRef.value) {
-    signatureRef.value.clear()
-    isSignatureFocused.value = false // 清空后取消聚焦状态
-  }
-}
-
-// 撤销签名
-const undo = () => {
-  if (signatureRef.value) {
-    signatureRef.value.undo()
-  }
-}
-
-// 获取电梯维修状态,0:待审核;1待接警;2:待处理;3:到达现场处理中;4:维修完成;5误报确认;6自动修复
+// 获取电梯维修状态
 const getMaintenanceType = (type: number) => {
   const stateList = [
     '待审核',
@@ -303,19 +362,16 @@ const getForeWarningDetail = (id: number) => {
   })
 }
 
-// 定义一个名为 getSetting 的函数，用于获取设置信息,进而获取地址
+// 获取设置信息，进而获取地址
 function getSetting() {
   wx.getSetting({
     success(res) {
-      // 1. 用户未授权，判断是否开启手机定位
       if (!res.authSetting['scope.userLocation']) {
         wx.authorize({
           scope: 'scope.userLocation',
-          // 1.1 用户同意授权
           success() {
             getLocation()
           },
-          // 1.2 用户拒绝授权
           fail() {
             wx.showToast({
               title: '需要开启定位权限',
@@ -324,7 +380,6 @@ function getSetting() {
           },
         })
       } else {
-        // 2. 用户已授权，直接调用wx.getLocation
         getLocation()
       }
     },
@@ -335,33 +390,26 @@ function getSetting() {
 function getLocation() {
   wx.getLocation({
     type: 'gcj02',
-    isHighAccuracy: true, // 开启高精度定位
-    // 1. 获取定位成功
+    isHighAccuracy: true,
     success(res) {
-      currentPosition.value.longitude = res.longitude // 经度
-      currentPosition.value.latitude = res.latitude // 纬度
-      console.log('维度、经度 :>> ', res.latitude, res.longitude)
-      // 1.2 计算签到距离
+      currentPosition.value.longitude = res.longitude
+      currentPosition.value.latitude = res.latitude
       calculateDistance()
-      // 1.3 获取街道地址
       getAddress()
     },
     fail(err) {
       if (err.errMsg.includes('auth deny') || err.errMsg.includes('auth denied')) {
-        // 用户拒绝授权
         wx.showToast({
           title: '定位权限被拒绝',
           icon: 'none',
         })
       } else if (err.errMsg.includes('位置服务未开启')) {
-        // 位置服务未开启
         wx.showModal({
           title: '提示',
           content: '请开启手机定位服务',
           showCancel: false,
         })
       } else {
-        // 其他错误
         wx.showToast({
           title: '获取位置失败',
           icon: 'none',
@@ -372,9 +420,6 @@ function getLocation() {
 }
 
 // 计算距离
-// 注：坐标系采用gcj02坐标系
-// 起点坐标，格式：lat,lng;lat,lng…   from=39.071510,117.190091
-// 终点坐标，格式：lat,lng;lat,lng…  to=39.071510,117.190091;
 function calculateDistance() {
   const from = `${currentPosition.value.latitude},${currentPosition.value.longitude}`
   const to = `${liftInfo.value.latitude},${liftInfo.value.longitude}`
@@ -382,10 +427,9 @@ function calculateDistance() {
   qqmapsdk.calculateDistance({
     from,
     to,
-    mode: 'straight', // 计算直线距离
+    mode: 'straight',
     success: (res) => {
       signInDistance.value = res.result.elements[0].distance
-      console.log('距离签到位置 :>> ', signInDistance.value)
     },
     fail: (err) => {
       console.error('计算距离失败', err)
@@ -393,31 +437,25 @@ function calculateDistance() {
   })
 }
 
-// 调用 qqmapsdk 的 reverseGeocoder 方法进行逆地理编码
+// 逆地理编码获取地址
 function getAddress() {
   qqmapsdk.reverseGeocoder({
     location: {
-      latitude: currentPosition.value.latitude, // 纬度
-      longitude: currentPosition.value.longitude, // 经度
+      latitude: currentPosition.value.latitude,
+      longitude: currentPosition.value.longitude,
     },
-    // 成功回调函数，当逆地理编码成功时执行
     success(res) {
-      // 从返回结果中提取推荐格式的详细地址
       const addressComponent = res.result.address_component
       const addressReference = res.result.address_reference
       currentPosition.value.address = `${addressComponent.nation}${addressComponent.province}${addressComponent.city}${addressComponent.district}${addressReference.town.title}${addressReference.landmark_l2.title}`
-      // 在控制台输出提取到的详细地址
-      console.log('详细地址', currentPosition.value.address)
     },
-    // 失败回调函数，当逆地理编码失败时执行
     fail(err) {
-      // 在控制台输出错误信息
       console.error('获取地址失败', err)
     },
   })
 }
 
-// 新增响应式变量，用于记录签到后的时间
+// 签到时间记录
 const signInTime = ref<number | null>(null)
 
 // 点击签到按钮
@@ -430,7 +468,7 @@ function handleSignIn() {
     })
     return
   }
-  signInTime.value = Date.now() // 记录签到时间
+  signInTime.value = Date.now()
   setPostMaintenanceSignIn()
 }
 
@@ -438,7 +476,7 @@ function handleSignIn() {
 const setPostMaintenanceSignIn = () => {
   http
     .post('/maint/fault_submit', { id: id.value, type: 3, content: '' })
-    .then((res) => {
+    .then(() => {
       uni.showToast({
         title: '签到成功',
         icon: 'none',
@@ -453,26 +491,21 @@ const setPostMaintenanceSignIn = () => {
 
 // 拍照相关
 const hasWatermark = ref(false)
-// Canvas
 const canvas = reactive({
   self: null,
   ctx: null,
 })
 
-// 水印图宽高
 const watermarkImg = reactive({
   path: null,
 })
 
-// 上传图片
 const uploadImg = reactive({
   self: null,
 })
 
-// 定义一个名为 takePhoto 的函数，用于拍照操作，拍照前处理
 function beforeUpload(event: UploadBeforeUploadOption) {
   uploadImg.self = event.files[0]
-  console.log('event :>> ', event, uploadImg.self)
   drawCanvas()
 }
 
@@ -482,21 +515,18 @@ const drawCanvas = () => {
   query
     .select('#myCanvas')
     .fields({ node: true, size: true }, (res) => {
-      console.log('res :>> ', res)
       const canvas = res.node
       const ctx = canvas.getContext('2d')
 
       const img = canvas.createImage()
       img.onload = () => {
-        // 图像加载完成后的回调函数
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
         ctx.save()
 
-        ctx.fillStyle = 'rgba(255, 255, 255, .5)' // 半透明白色
+        ctx.fillStyle = 'rgba(255, 255, 255, .5)'
         ctx.fillRect(0, 110, res.width, 50)
         ctx.save()
 
-        // 绘制时间、地点
         ctx.font = '14px Arial'
         ctx.fillStyle = 'black'
 
@@ -514,19 +544,16 @@ const drawCanvas = () => {
         }, 400)
 
         setTimeout(() => {
-          // 在绘制完成后将 Canvas 生成图片
           wx.canvasToTempFilePath({
             canvas,
             success: function (res) {
-              console.log('canvasToTempFilePath', res)
-              // 在这里你可以使用生成的图片，例如预览或上传
               watermarkImg.path = res.tempFilePath
             },
           })
           hasWatermark.value = true
         }, 400)
       }
-      img.src = uploadImg.self.path // 设置图像路径
+      img.src = uploadImg.self.path
     })
     .exec()
 }
@@ -536,6 +563,7 @@ const handleClearUploadImg = () => {
   hasWatermark.value = false
 }
 
+// 上传图片
 function uploadImage(filePath: string) {
   const userStore = useUserStore()
   const { token } = userStore.userInfo as unknown as IUserInfo
@@ -562,6 +590,7 @@ function uploadImage(filePath: string) {
     })
   })
 }
+
 // 提取图片URL
 function getImgUrl(str) {
   const regex = /"imgUrl":"(.*?)"/
@@ -580,19 +609,17 @@ const handleSubmit = async () => {
     return uniShowToast('请上传图片')
   }
 
-  // 检查距离是否 在500米范围内
   if (signInDistance.value > 500) {
     return uniShowToast('距离签到位置太远')
   }
-  // 计算从签到到现在经过的时间（分钟）
-  const elapsedMinutes = (Date.now() - signInTime.value) / (1000 * 60)
 
-  // 检查是否已经过了 20 分钟
+  const elapsedMinutes = (Date.now() - signInTime.value) / (1000 * 60)
   if (elapsedMinutes < 20) {
     const remainingTime = Math.ceil(20 - elapsedMinutes)
     return uniShowToast(`签到后未满 20 分钟，还需 ${remainingTime} 分钟才能提交`)
   }
 
+  // 如果签名图片为空，则尝试保存
   if (isNullOrUndefined(signatureValue.value)) {
     const saveRes = (await save()) as { isEmpty: boolean }
     if (saveRes.isEmpty) {
@@ -615,7 +642,6 @@ const handleSubmit = async () => {
       content: remark.value,
     })
     .then((res) => {
-      console.log('fault_submit res :>> ', res)
       repairInfo.value.repairType = state.value
     })
     .catch((err) => {
@@ -665,7 +691,6 @@ $rpx-92: px2rpx(92);
 .scroll-box {
   flex-grow: 1;
   overflow: hidden;
-  /* 内容区域 */
   .container {
     @extend %flex-column;
     gap: $rpx-16;
@@ -701,7 +726,6 @@ $rpx-92: px2rpx(92);
       width: $rpx-100;
     }
 
-    // 未签到
     .sign-in {
       .btn-sign {
         @extend %btn-reset;
@@ -714,29 +738,12 @@ $rpx-92: px2rpx(92);
         border-radius: 50%;
       }
 
-      .online {
-        // background: lightgrey;
-      }
-
       .offline {
         color: $color-white;
         background: lightgray;
       }
     }
 
-    // 已签到
-    .clock-in {
-      @extend %flex-column;
-      gap: $rpx-10;
-      padding-bottom: $rpx-32;
-
-      :deep(.wd-upload) {
-        --wot-upload-size: 100%;
-        width: 100%;
-      }
-    }
-
-    // 进行中
     .clock-in {
       @extend %flex-column;
       gap: $rpx-10;
@@ -770,66 +777,19 @@ $rpx-92: px2rpx(92);
 
       .signature-box {
         @extend %flex-center;
-        display: flex;
-        align-items: center;
-        justify-content: center;
         width: 100%;
-        height: 100%;
-        aspect-ratio: 1 / 1;
-        cursor: pointer;
-        border-radius: $rpx-10;
-        transition: all 0.3s ease;
-      }
-
-      .signature-box {
-        @extend %flex-center;
-        width: 100%;
-        height: 100%;
-        aspect-ratio: 1 / 1;
+        height: 500rpx;
         overflow: hidden;
-        background: $color-white;
-        border: $rpx-1 solid $color-primary;
-        border-radius: $rpx-10;
+        background: #f5f5f5;
+        border: 2px solid #cccccc;
+        border-radius: 10rpx;
+        cursor: pointer;
+        transition: border-color 0.3s ease;
 
-        .signature-canvas {
+        .signature-img {
           width: 100%;
           height: 100%;
-        }
-      }
-
-      .btn-camera {
-        color: $color-white;
-        background: $color-primary;
-      }
-
-      .signature-btn-list {
-        @extend %flex-center;
-        gap: $rpx-10;
-        margin-top: $rpx-10;
-
-        %signature-btn {
-          flex: 1;
-          height: $rpx-40;
-          color: $color-white;
-          border-radius: $rpx-6;
-          @extend %flex-center;
-          @extend %font-size-lg;
-          @extend %btn-reset;
-        }
-
-        .btn-clear {
-          @extend %signature-btn;
-          background: red;
-        }
-
-        .btn-reset {
-          @extend %signature-btn;
-          background: $color-secondary;
-        }
-
-        .btn-save {
-          @extend %signature-btn;
-          background: $color-primary;
+          object-fit: contain;
         }
       }
 
@@ -847,5 +807,46 @@ $rpx-92: px2rpx(92);
       border-radius: $rpx-10;
     }
   }
+}
+
+/* 签名弹窗样式 */
+.popup-mask {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  width: 100%;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+.popup-content {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 100%;
+  max-height: 100vh;
+  padding: 20rpx;
+  background: #fff;
+  border-top-left-radius: 20rpx;
+  border-top-right-radius: 20rpx;
+}
+
+.popup-title {
+  margin-bottom: 20rpx;
+  font-size: 36rpx;
+  font-weight: bold;
+  text-align: center;
+}
+
+.popup-actions {
+  display: flex;
+  justify-content: space-around;
+  margin-top: 20rpx;
 }
 </style>

@@ -7,6 +7,7 @@ interface NavigateToOptions {
   url: "/pages/login/login" |
        "/pages/index/index" |
        "/pages/forewarning/forewarning" |
+       "/pages/maintenance/maintenance copy 2" |
        "/pages/maintenance/maintenance" |
        "/pages/personal/personal" |
        "/pages/safety-index/index" |
@@ -14,6 +15,7 @@ interface NavigateToOptions {
        "/pages-sub/change-password/change-password" |
        "/pages-sub/maps/maps" |
        "/pages-sub/maps/staff-live-locations" |
+       "/pages-sub/repair/adjust-plan-time" |
        "/pages-sub/repair/details" |
        "/pages-sub/repair/list" |
        "/pages-sub/shop/shop" |
@@ -46,7 +48,8 @@ interface NavigateToOptions {
        "/pages-sub/safety/monthly-schedule/list" |
        "/pages-sub/safety/weekly-inspection/create" |
        "/pages-sub/safety/weekly-inspection/detail" |
-       "/pages-sub/safety/weekly-inspection/list";
+       "/pages-sub/safety/weekly-inspection/list" |
+       "/pages-sub/sign-in/page/property-sign";
 }
 interface RedirectToOptions extends NavigateToOptions {}
 
