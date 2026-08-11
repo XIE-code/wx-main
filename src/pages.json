@@ -81,13 +81,6 @@
       }
     },
     {
-      "path": "pages/maintenance/maintenance copy 2",
-      "type": "page",
-      "style": {
-        "navigationBarTitleText": "保养"
-      }
-    },
-    {
       "path": "pages/maintenance/maintenance",
       "type": "page",
       "style": {

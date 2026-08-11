@@ -613,11 +613,11 @@ const handleSubmit = async () => {
     return uniShowToast('距离签到位置太远')
   }
 
-  const elapsedMinutes = (Date.now() - signInTime.value) / (1000 * 60)
-  if (elapsedMinutes < 20) {
-    const remainingTime = Math.ceil(20 - elapsedMinutes)
-    return uniShowToast(`签到后未满 20 分钟，还需 ${remainingTime} 分钟才能提交`)
-  }
+  // const elapsedMinutes = (Date.now() - signInTime.value) / (1000 * 60)
+  // if (elapsedMinutes < 20) {
+  //   const remainingTime = Math.ceil(20 - elapsedMinutes)
+  //   return uniShowToast(`签到后未满 20 分钟，还需 ${remainingTime} 分钟才能提交`)
+  // }
 
   // 如果签名图片为空，则尝试保存
   if (isNullOrUndefined(signatureValue.value)) {

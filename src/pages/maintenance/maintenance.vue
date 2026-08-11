@@ -438,10 +438,12 @@ const fetchBatchToken = async () => {
 
 // ==================== 🔧 微信分享配置 ====================
 onShareAppMessage(() => {
+  const shareImage = '/static/grid/icon.png'
   if (selectedIds.value.length === 0) {
     return {
       title: '电梯维保签字确认',
       path: '/pages-sub/sign-in/page/property-sign',
+      imageUrl: shareImage,
     }
   }
 
@@ -464,6 +466,7 @@ onShareAppMessage(() => {
     return {
       title: '电梯维保签字确认',
       path: '/pages-sub/sign-in/page/property-sign',
+      imageUrl: shareImage,
     }
   }
 
@@ -472,6 +475,7 @@ onShareAppMessage(() => {
   return {
     title: `贵单位有 ${selectedIds.value.length} 台电梯已完成保养，请签名确认`,
     path: sharePath,
+    imageUrl: shareImage,
     success() {
       console.log('✅ 分享成功')
       uni.showModal({

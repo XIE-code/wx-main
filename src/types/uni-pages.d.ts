@@ -7,7 +7,6 @@ interface NavigateToOptions {
   url: "/pages/login/login" |
        "/pages/index/index" |
        "/pages/forewarning/forewarning" |
-       "/pages/maintenance/maintenance copy 2" |
        "/pages/maintenance/maintenance" |
        "/pages/personal/personal" |
        "/pages/safety-index/index" |

@@ -789,15 +789,18 @@ onShareAppMessage(() => {
   const mid = maintenance.value.id
   const t = propertyShareSignToken.value
   const name = liftInfo.value.name || ''
+  const shareImage = '/static/grid/icon.png'
   if (!mid || !t) {
     return {
       title: '保养签名确认',
       path: '/pages-sub/sign-in/property-sign-share',
+      imageUrl: shareImage,
     }
   }
   return {
     title: `贵单位电梯已完成保养，请签名确认,电梯名称：${name || '电梯维保'}`,
     path: `/pages-sub/sign-in/property-sign-share?id=${mid}&t=${encodeURIComponent(t)}&n=${encodeURIComponent(name)}`,
+    imageUrl: shareImage,
   }
 })
 
