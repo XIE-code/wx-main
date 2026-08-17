@@ -493,3 +493,37 @@ export interface IPropertySignatureBatchShareResponse {
   message: string
   data: IPropertySignatureBatchShareData
 }
+
+/**
+ * 查询维保计划可调整日期范围 - 请求参数
+ */
+export interface IGetPlanTimeRangeParams {
+  /** 维保计划/维保单ID */
+  id: number
+}
+
+/**
+ * 查询维保计划可调整日期范围 - 响应数据
+ */
+export interface IGetPlanTimeRangeResponse {
+  /** 当前维保单ID */
+  id: number
+  /** 当前计划日期 Y-m-d */
+  current_date: string
+  /** 前一次维保单ID，无则为null */
+  prev_id: number | null
+  /** 前一次维保计划日期 Y-m-d，无则为null */
+  prev_date: string | null
+  /** 可选开始日期 Y-m-d，无前一次计划则为null */
+  min_date: string | null
+  /** 可选结束日期 Y-m-d，无前一次计划则为null */
+  max_date: string | null
+  /** 与前一次计划的最大间隔天数 */
+  max_interval_days: number
+  /** 是否存在前一次维保计划 */
+  has_prev: boolean
+  /** 当前计划是否允许调整时间 */
+  can_adjust: boolean
+  /** 提示信息 */
+  message: string
+}

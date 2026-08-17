@@ -17,6 +17,7 @@ import {
   mainProjectApi,
   maintenanceAdjustPlanTimeApi,
   maintenanceBatchSignatureApi,
+  maintenanceGetPlanTimeRangeApi,
 } from '@/common/api'
 import { http } from '@/utils/http'
 import {
@@ -49,6 +50,8 @@ import {
   IUpdatePlanTimeResponse,
   IPropertySignatureBatchShareParams,
   IPropertySignatureBatchShareResponse,
+  IGetPlanTimeRangeParams,
+  IGetPlanTimeRangeResponse,
 } from './type'
 
 /* 维修工单列表 */
@@ -150,4 +153,13 @@ export const postMaintenanceProject = (params: IMaintenanceProjectParams) => {
 // 维保工单调整计划时间
 export const postUpdatePlanTime = (params: IUpdatePlanTimeParams) => {
   return http.post<IUpdatePlanTimeResponse>(maintenanceAdjustPlanTimeApi, params)
+}
+
+/**
+ * 查询维保计划可调整日期范围
+ * @param params 请求参数
+ * @returns 可调整日期范围信息
+ */
+export const getPlanTimeRange = (params: IGetPlanTimeRangeParams) => {
+  return http.post<IGetPlanTimeRangeResponse>(maintenanceGetPlanTimeRangeApi, params)
 }

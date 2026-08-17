@@ -147,6 +147,14 @@
           }
         },
         {
+          "path": "repair/details copy",
+          "type": "page",
+          "layout": "default",
+          "style": {
+            "navigationBarTitleText": "电梯维修详情"
+          }
+        },
+        {
           "path": "repair/details",
           "type": "page",
           "layout": "default",

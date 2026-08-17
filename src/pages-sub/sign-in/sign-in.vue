@@ -70,27 +70,45 @@
 
         <!-- 	维保状态,1：待维保， 2：已维保 ：3：进行中：4：逾期签到   -->
         <view v-if="maintenance.isMaintain === 1" class="sign-in">
-          <button
-            hover-class="button-hover"
-            @click="handleSignIn"
-            class="btn-sign"
-            :class="{ 'btn-sign-disabled': !isDateOperable }"
-            :style="
-              isDateOperable && signInDistance <= 500
-                ? 'background-color: #87cefa; color: white'
-                : 'background-color: lightgray; color: white'
-            "
-            :disabled="!isDateOperable"
-          >
-            {{ getButtonText() }}
-          </button>
-          <!-- 显示日期状态提示 -->
-          <view
-            v-if="!isDateOperable"
-            class="date-hint"
-            style="margin-top: 20rpx; color: red; font-size: 28rpx; font-weight: bold"
-          >
-            ⚠️ 维保日期为 {{ dayjs(maintenance.maintTime).format('YYYY-MM-DD') }}，仅限当天签到
+          <view class="sign-in-wrapper">
+            <!-- 签到按钮 -->
+            <button
+              hover-class="button-hover"
+              @click="handleSignIn"
+              class="btn-sign"
+              :class="{
+                'btn-sign-disabled': !isDateOperable,
+                'btn-sign-active': isDateOperable && signInDistance <= 50,
+                'btn-sign-inactive': !isDateOperable || signInDistance > 50,
+              }"
+              :style="
+                isDateOperable && signInDistance <= 50
+                  ? 'background-color: #87cefa; color: white'
+                  : 'background-color: lightgray; color: white'
+              "
+              :disabled="!isDateOperable"
+            >
+              <view class="btn-content">
+                <text class="btn-text-main">
+                  {{
+                    isDateOperable ? (signInDistance <= 50 ? '点击签到' : '距离过远') : '非维保日'
+                  }}
+                </text>
+                <text v-if="!isDateOperable" class="btn-text-sub">
+                  {{ dayjs(maintenance.maintTime).format('YYYY-MM-DD') }}
+                </text>
+                <text v-else-if="signInDistance > 50" class="btn-text-sub">需在50米内</text>
+                <text v-else class="btn-text-sub">✓ 可签到</text>
+              </view>
+            </button>
+            <view v-if="!isDateOperable" class="date-warning-card">
+              <view class="warning-content">
+                <text class="warning-desc">
+                  ⚠️维保日期为
+                  {{ dayjs(maintenance.maintTime).format('YYYY-MM-DD') }}，仅限当天签到！！！
+                </text>
+              </view>
+            </view>
           </view>
 
           <view style="margin-top: 80rpx">
@@ -789,18 +807,15 @@ onShareAppMessage(() => {
   const mid = maintenance.value.id
   const t = propertyShareSignToken.value
   const name = liftInfo.value.name || ''
-  const shareImage = '/static/grid/icon.png'
   if (!mid || !t) {
     return {
       title: '保养签名确认',
       path: '/pages-sub/sign-in/property-sign-share',
-      imageUrl: shareImage,
     }
   }
   return {
     title: `贵单位电梯已完成保养，请签名确认,电梯名称：${name || '电梯维保'}`,
     path: `/pages-sub/sign-in/property-sign-share?id=${mid}&t=${encodeURIComponent(t)}&n=${encodeURIComponent(name)}`,
-    imageUrl: shareImage,
   }
 })
 
@@ -937,15 +952,6 @@ const isDateOperable = computed(() => {
   return planDate === today
 })
 
-const getButtonText = () => {
-  if (!isDateOperable.value) {
-    const maintDate = maintenance.value.maintTime
-    const planDate = maintDate ? dayjs(maintDate).format('YYYY-MM-DD') : '未知日期'
-    return `非维保日 (${planDate})`
-  }
-  return signInDistance.value <= 500 ? '点击签到' : '距离过远'
-}
-
 // 点击签到
 function handleSignIn() {
   // ===== 日期校验 =====
@@ -960,9 +966,9 @@ function handleSignIn() {
 
   // 距离校验
   const distance = signInDistance.value
-  if (distance > 500) {
+  if (distance > 50) {
     uni.showToast({
-      title: '距离签到位置太远（需在500米内）',
+      title: '距离签到位置太远（需在50米内）',
       icon: 'none',
     })
     return
@@ -1349,6 +1355,14 @@ $rpx-92: px2rpx(92);
 
     // 未签到
     .sign-in {
+      .sign-in-wrapper {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        width: 100%;
+      }
+
       .btn-sign {
         @extend %btn-reset;
         @extend %flex-center;
@@ -1358,6 +1372,84 @@ $rpx-92: px2rpx(92);
         margin: 0 auto;
         margin-bottom: $rpx-10;
         border-radius: 50%;
+        padding: 0;
+
+        .btn-content {
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          width: 100%;
+          height: 100%;
+        }
+
+        .btn-text-main {
+          display: block;
+          font-weight: 700;
+          line-height: 1.3;
+          text-align: center;
+        }
+
+        .btn-text-sub {
+          display: block;
+          line-height: 1.2;
+          text-align: center;
+        }
+
+        // 非维保日状态特殊样式
+        &.btn-sign-disabled {
+          .btn-text-main {
+            font-size: 50rpx;
+            margin-bottom: 4rpx;
+          }
+          .btn-text-sub {
+            font-size: 30rpx;
+            font-weight: 500;
+            margin-top: 4rpx;
+            opacity: 1;
+          }
+        }
+      }
+
+      // 非维保日警告卡片
+      .date-warning-card {
+        width: 100%;
+        max-width: 600rpx;
+        margin-top: 24rpx;
+        padding: 20rpx 28rpx;
+        background: linear-gradient(135deg, #fff5f5 0%, #ffe8e8 100%);
+        border-radius: 16rpx;
+        border: 2rpx solid #ff6b6b;
+        box-shadow: 0 4rpx 20rpx rgba(255, 107, 107, 0.2);
+        animation: warningPulse 2s ease-in-out infinite;
+
+        .warning-content {
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          min-height: 60rpx;
+
+          .warning-desc {
+            font-size: 28rpx;
+            font-weight: 600;
+            color: #e74c3c;
+            line-height: 1.6;
+            text-align: center;
+            letter-spacing: 1rpx;
+            text-shadow: 0 1rpx 2rpx rgba(231, 76, 60, 0.1);
+          }
+        }
+      }
+
+      // 脉冲动画
+      @keyframes warningPulse {
+        0%,
+        100% {
+          box-shadow: 0 4rpx 20rpx rgba(255, 107, 107, 0.2);
+        }
+        50% {
+          box-shadow: 0 4rpx 32rpx rgba(255, 107, 107, 0.4);
+        }
       }
 
       .online {

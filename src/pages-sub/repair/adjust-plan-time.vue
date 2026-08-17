@@ -80,10 +80,12 @@
                 <view class="datetime-icon">
                   <wd-icon name="calendar" size="28rpx" color="#4080ff"></wd-icon>
                 </view>
+
                 <wd-datetime-picker
                   v-model="dateTimestamp"
                   type="date"
-                  :max-date="maxDate"
+                  :min-date="minDateComputed"
+                  :max-date="maxDateComputed"
                   :before-confirm="beforeDateConfirm"
                   @confirm="handleDateConfirm"
                   placeholder="选择日期"
@@ -165,7 +167,7 @@ import { px2rpx, uniShowToast } from '@/utils/tools'
 import { COLOR_SECONDARY } from '@/common/constant'
 
 import { ref, computed } from 'vue'
-import { postUpdatePlanTime } from '@/service/maintenance/maintenance'
+import { postUpdatePlanTime, getPlanTimeRange } from '@/service/maintenance/maintenance'
 import { useToast } from 'wot-design-uni'
 
 // 工单信息类型
@@ -203,7 +205,19 @@ const dateDisplay = ref('')
 const newPlanTimeDisplay = ref('')
 const newPlanTime = ref<string>('')
 
-const maxDate = computed(() => {
+// ========== 新增：日期范围限制 ==========
+const minDate = ref<number>(0) // 可选开始日期时间戳
+const maxDate = ref<number>(0) // 可选结束日期时间戳
+const canAdjust = ref(false) // 是否允许调整
+const rangeMessage = ref('') // 范围提示信息
+
+// ========== 修改：maxDate 计算属性改为使用接口返回的范围 ==========
+const maxDateComputed = computed(() => {
+  // 优先使用接口返回的最大日期
+  if (maxDate.value > 0) {
+    return maxDate.value
+  }
+  // 降级方案：使用工单当前日期
   if (workOrderInfo.value.maintTime) {
     const dateTime = workOrderInfo.value.maintTime.split(' ')
     if (dateTime.length >= 1) {
@@ -211,8 +225,15 @@ const maxDate = computed(() => {
       return date.getTime()
     }
   }
-  // 如果没有工单时间，默认返回今天
   return new Date().getTime()
+})
+
+// 最小日期计算属性
+const minDateComputed = computed(() => {
+  if (minDate.value > 0) {
+    return minDate.value
+  }
+  return 0
 })
 
 // 日期选择前的校验
@@ -221,17 +242,39 @@ const beforeDateConfirm = (value: number, resolve: (pass: boolean) => void, pick
   setTimeout(() => {
     picker.setLoading(false)
 
+    const selectedDate = new Date(value)
+    selectedDate.setHours(0, 0, 0, 0)
+
+    // 检查是否在允许范围内
+    if (minDate.value > 0) {
+      const min = new Date(minDate.value)
+      min.setHours(0, 0, 0, 0)
+      if (selectedDate < min) {
+        resolve(false)
+        toast.error(`不能早于 ${new Date(minDate.value).toLocaleDateString('zh-CN')}`)
+        return
+      }
+    }
+
+    if (maxDate.value > 0) {
+      const max = new Date(maxDate.value)
+      max.setHours(0, 0, 0, 0)
+      if (selectedDate > max) {
+        resolve(false)
+        toast.error(`不能晚于 ${new Date(maxDate.value).toLocaleDateString('zh-CN')}`)
+        return
+      }
+    }
+
+    // 额外校验：不能晚于工单当前计划日期（只允许提前）
     if (workOrderInfo.value.maintTime) {
       const [workDate] = workOrderInfo.value.maintTime.split(' ')
-      const selectedDate = new Date(value)
       const workDateObj = new Date(workDate)
-
-      selectedDate.setHours(0, 0, 0, 0)
       workDateObj.setHours(0, 0, 0, 0)
 
       if (selectedDate > workDateObj) {
         resolve(false)
-        toast.error(`不能选择晚于工单计划日期 ${workDate}`)
+        toast.error(`不能晚于工单计划日期 ${workDate}`)
         return
       }
     }
@@ -324,7 +367,7 @@ const getStatusClass = (isMaintain: number) => {
   return classMap[isMaintain] || ''
 }
 
-// ========== 新增：计算日期差 ==========
+// 计算日期差
 const getDateDiff = (date1: string, date2: string): number => {
   const d1 = new Date(date1)
   const d2 = new Date(date2)
@@ -332,7 +375,47 @@ const getDateDiff = (date1: string, date2: string): number => {
   return Math.ceil(diffTime / (1000 * 60 * 60 * 24))
 }
 
-// ========== 修改：提交调整 ==========
+// ========== 新增：获取可调整日期范围 ==========
+const fetchPlanTimeRange = async (id: number) => {
+  try {
+    const result = await getPlanTimeRange({ id })
+    console.log('📋 可调整日期范围接口返回:', result)
+    const data = result
+
+    // 保存范围信息
+    if (data.minDate) {
+      minDate.value = new Date(data.minDate).getTime()
+    }
+    if (data.maxDate) {
+      maxDate.value = new Date(data.maxDate).getTime()
+    }
+    canAdjust.value = data.can_adjust
+    rangeMessage.value = data.message || ''
+
+    // 如果不可调整，给出提示
+    if (!data.can_adjust) {
+      toast.warning(data.message || '当前计划不允许调整时间')
+    }
+
+    // 如果 max_interval_days 存在，更新间隔天数默认值
+    if (data.max_interval_days) {
+      intervals.value = data.max_interval_days
+    }
+
+    // 显示范围提示
+    if (data.minDate && data.maxDate) {
+      toast.info(`可选日期：${data.minDate} 至 ${data.maxDate}`)
+    }
+
+    return data
+  } catch (err: any) {
+    console.error('获取日期范围失败:', err)
+    toast.error('获取可调整日期范围失败')
+    return null
+  }
+}
+
+// 提交调整
 const handleSubmit = async () => {
   // 1. 基础校验
   if (!workOrderInfo.value.id || workOrderInfo.value.id <= 0) {
@@ -357,7 +440,6 @@ const handleSubmit = async () => {
   if (currentTime) {
     const diffDays = getDateDiff(currentTime, newTime)
     if (diffDays > 0) {
-      // 新时间晚于当前时间 = 延期，不允许
       uni.showModal({
         title: '提示',
         content: `维保时间只能提前，不能延期！\n当前计划时间：${currentTime}\n新计划时间：${newTime}`,
@@ -401,21 +483,24 @@ const handleSubmit = async () => {
 
     setTimeout(() => {
       uni.$emit('refreshMaintenanceData')
-
       uni.navigateBack()
     }, 1500)
   } catch (err: any) {
-    console.error('❌ 调整失败:', err)
-    uniShowToast(err.message || '调整失败，请重试')
+    uniShowToast(err.msg || '调整失败，请重试')
     submitting.value = false
   }
 }
 
-onLoad((options) => {
+// ========== 修改：onLoad ==========
+onLoad(async (options) => {
+  // 先获取工单ID
+  let workOrderId = 0
+
   if (options.data) {
     try {
       const itemData = JSON.parse(decodeURIComponent(options.data))
       workOrderInfo.value = itemData
+      workOrderId = itemData.id
 
       console.log('📋 解析后的工单数据:', itemData)
 
@@ -434,27 +519,32 @@ onLoad((options) => {
           newPlanTimeDisplay.value = `${dateTime[0]} 00:00:00`
         }
 
-        // 设置日期时间戳
         const date = new Date(dateDisplay.value)
         dateTimestamp.value = date.getTime()
       }
 
-      // 回显维保间隔天数
       if (itemData.intervals) {
         intervals.value = itemData.intervals
       }
 
-      // 调用更新函数，确保预览显示
       updateFullDateTime()
     } catch (e) {
       console.error('❌ 解析工单数据失败:', e)
       uniShowToast('获取工单数据失败')
+      return
     }
   } else if (options.id) {
-    workOrderInfo.value.id = +options.id
+    workOrderId = +options.id
+    workOrderInfo.value.id = workOrderId
     uniShowToast('请传入完整工单数据')
   } else {
     uniShowToast('缺少工单数据')
+    return
+  }
+
+  // ========== 关键：调用接口获取可调整日期范围 ==========
+  if (workOrderId > 0) {
+    await fetchPlanTimeRange(workOrderId)
   }
 })
 </script>

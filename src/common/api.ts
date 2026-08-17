@@ -39,8 +39,10 @@ export const maintainerLocationApi = '/maintainerLocation' // 维保人员实时
 export const maintainerListApi = '/maintainerLocation/maintainer_list' // 维保人员列表（企业端）
 export const maintainerRealtimeLocationsApi = '/maintainerLocation/realtime_locations' // 每人最新一条实时定位
 export const TodayMaintenanceApi = '/maint/fault_today' // 今日维保清单
-// 维保工单调整计划时间
-export const maintenanceAdjustPlanTimeApi = '/maint/update_plan_time'
+
+export const maintenanceAdjustPlanTimeApi = '/maint/update_plan_time' // 维保工单调整计划时间
+
+export const maintenanceGetPlanTimeRangeApi = '/maint/get_plan_time_range' //查询维保计划可调整日期范围
 
 export const liftWarningDetailApi = '/earlyWarning/infoList' // 电梯预警记录详情列表
 export const liftWarningAccelerationApi = '/earlyWarning/accelInfo' // 电梯预警记录加速度数据
@@ -49,11 +51,21 @@ export const annualAuditListApi = '/schedule/schedule_order' // 年审工单列�
 export const liftWarningEffectApi = '/maint/getQSReport' // 电梯预警记录效果数据
 export const liftWarningFeedbackApi = '/earlyWarning/feedback' // 电梯预警记录反馈
 
+// 维保微信单全流程
 export const liftReportApi = '/repair/create' // 电梯维修单申请
 export const liftReportListApi = '/repair/getList' // 电梯维修单列表获取
 export const liftReportDetailApi = '/repair/getInfo' // 电梯维修单详情获取
 export const liftReportUpdateApi = '/repair/updateStatus' // 电梯维修单提交审核（更新）
 export const liftReportGetLogsApi = '/repair/getLogs' // 电梯维修单审核记录
+export const liftReportStatusDictApi = '/repair/getStatusMap' // 状态字典
+export const liftReportApplyApi = '/repair/apply' //维保人员/文员发起申请
+export const liftReportApproveApi = '/repair/leaderAudit' //小组长审核
+export const liftReportQuoteApi = '/repair/clerkQuote' //文员提交报价（含配件明细）
+export const liftReportRejectApi = '/repair/clerkReject' //文员驳回
+export const liftReportConfirmApi = '/repair/maintainerDecision' //维保人员确认与业主沟通结果
+export const liftApplyApi = '/repair/clerkSaveProcurement' //文员填写采购/配件申请说明
+export const liftArriveApi = '/repair/clerkPartsArrived' //文员确认配件已到货
+export const liftCompleteApi = '/repair/maintainerCompleteInstall' //维保人员确认安装完成并结案
 
 export const faultListApi = '/manualAnalyze/components' // 故障部件列表
 export const faultFailureListApi = '/manualAnalyze/causes' // 故障部件故障列表

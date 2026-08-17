@@ -15,6 +15,7 @@ interface NavigateToOptions {
        "/pages-sub/maps/maps" |
        "/pages-sub/maps/staff-live-locations" |
        "/pages-sub/repair/adjust-plan-time" |
+       "/pages-sub/repair/details copy" |
        "/pages-sub/repair/details" |
        "/pages-sub/repair/list" |
        "/pages-sub/shop/shop" |
