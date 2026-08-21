@@ -14,6 +14,7 @@ import {
   liftReportDetailApi,
   liftReportUpdateApi,
   liftReportGetLogsApi,
+  AlgorithmDiagnosisApi,
 } from '@/common/api'
 import { http } from '@/utils/http'
 import {
@@ -47,6 +48,8 @@ import {
   ILiftReportUpdateResponse,
   ILiftReportGetLogsRequest,
   ILiftReportGetLogsResponse,
+  IGetAlgorithmResultRequest,
+  IGetAlgorithmResultResponse,
 } from './type'
 
 /* 故障代码 */
@@ -114,12 +117,20 @@ export const getLiftReportDetail = (params: ILiftReportDetailRequest) => {
   return http.post<ILiftReportDetailResponse>(liftReportDetailApi, params)
 }
 
-/*提交审核（更新）接口 */
+/* 提交审核（更新）接口 */
 export const postLiftReportUpdate = (params: ILiftReportUpdateRequest) => {
   return http.post<ILiftReportUpdateResponse>(liftReportUpdateApi, params)
 }
 
-/*电梯维修单审核记录 */
+/* 电梯维修单审核记录 */
 export const getLiftReportGetLogs = (params: ILiftReportGetLogsRequest) => {
   return http.post<ILiftReportGetLogsResponse>(liftReportGetLogsApi, params)
+}
+
+/* 获取诊断结果 */
+export const getAlgorithmResult = (params: IGetAlgorithmResultRequest) => {
+  // 从环境变量获取 baseURL 并去掉 /api
+  const baseUrl =
+    import.meta.env.VITE_SERVER_BASEURL?.replace('/api', '') || 'https://sharemarttech.com'
+  return http.post<IGetAlgorithmResultResponse>(`${baseUrl}/algorithm/Algorithm/result`, params)
 }

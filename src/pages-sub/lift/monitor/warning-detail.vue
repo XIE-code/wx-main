@@ -96,12 +96,96 @@
               :opts="item.opts"
               :chartData="formatChartData(item)"
               :canvas2d="true"
-              inScrollView
+              :inScrollView="false"
               class="chart-content"
             />
 
+            <!-- AI诊断结果 -->
+
+            <view
+              v-if="item.diagnosisResult && item.diagnosisResult.result"
+              class="diagnosis-result"
+            >
+              <view class="diagnosis-header">
+                <text class="diagnosis-title">🤖 AI 算法诊断结果</text>
+                <text
+                  class="diagnosis-status"
+                  :class="
+                    item.diagnosisResult.result?.diagnosis?.diagnosisResult === '正常'
+                      ? 'status-normal'
+                      : 'status-abnormal'
+                  "
+                >
+                  {{ item.diagnosisResult.result?.diagnosis?.diagnosisResult || '未知' }}
+                </text>
+              </view>
+
+              <!-- 最终诊断结果 -->
+              <view class="diagnosis-final">
+                <text class="final-label">最终诊断结果</text>
+                <view class="final-value">
+                  {{ item.diagnosisResult.result?.diagnosis?.diagnosisResult || '--' }}
+                </view>
+                <view class="final-model">
+                  模型预测结果：{{ item.diagnosisResult.result?.diagnosis?.modelName || '--' }}
+                </view>
+              </view>
+
+              <!-- 距离判别 -->
+              <view class="diagnosis-distances">
+                <view class="distances-title">距离判别</view>
+
+                <!-- 正常 -->
+                <view class="distance-item">
+                  <text class="distance-label">正常</text>
+                  <view>
+                    <text class="distance-value">
+                      d₁={{
+                        (item.diagnosisResult.result?.diagnosis?.distanceToLabel1 || 0).toFixed(2)
+                      }}
+                    </text>
+                  </view>
+                </view>
+
+                <!-- 轨靴磨损 -->
+                <view class="distance-item">
+                  <text class="distance-label">轨靴磨损</text>
+                  <view>
+                    <text class="distance-value">
+                      d₂={{
+                        (item.diagnosisResult.result?.diagnosis?.distanceToLabel2 || 0).toFixed(2)
+                      }}
+                    </text>
+                  </view>
+                </view>
+
+                <!-- 张力不均 -->
+                <view class="distance-item">
+                  <text class="distance-label">张力不均</text>
+                  <view>
+                    <text class="distance-value">
+                      d₃={{
+                        (item.diagnosisResult.result?.diagnosis?.distanceToLabel3 || 0).toFixed(2)
+                      }}
+                    </text>
+                  </view>
+                </view>
+
+                <view class="distances-note">正常不修正；故障距离按系数修正后取最小</view>
+              </view>
+            </view>
+
+            <!-- 加载中 -->
+            <view v-else-if="item.showDiagnosis && !item.diagnosisResult" class="diagnosis-loading">
+              <text>AI 诊断结果加载中...</text>
+            </view>
+            <view v-else-if="item.isExpanded && !item.showDiagnosis" class="diagnosis-empty">
+              <text class="diagnosis-empty-icon">📊</text>
+              <text class="diagnosis-empty-text">暂无 AI 算法诊断结果</text>
+              <text class="diagnosis-empty-desc">该记录暂无诊断数据，请确认是否已通过算法分析</text>
+            </view>
             <!-- 新增：折线图下方的人工分析表单 -->
-            <view class="chart-footer">
+            <!-- <view class="chart-footer">
               <template v-if="!isTemplate">
                 <view class="analysis-form" v-for="(match, idx) in matchedPart" :key="idx">
                   <view class="form-title">
@@ -126,7 +210,6 @@
               <view class="analysis-form" v-if="isTemplate">
                 <view class="form-title">未匹配到模板 - 请维保人员进行人工分析</view>
 
-                <!-- 部件选择 -->
                 <picker
                   mode="selector"
                   :range="partsList.map((item) => item.name)"
@@ -137,7 +220,6 @@
                   <view>{{ partsList[item.selectedPart]?.name || '请选择部件' }}</view>
                 </picker>
 
-                <!-- 成因选择 -->
                 <picker
                   mode="selector"
                   :range="reasonList.map((item) => item.title)"
@@ -148,7 +230,6 @@
                   <view>{{ reasonList[item.selectedReason]?.title || '请选择成因' }}</view>
                 </picker>
 
-                <!-- 抖动方向选择 -->
                 <picker
                   mode="selector"
                   :range="directionList.map((item) => item.direction_name)"
@@ -161,14 +242,12 @@
                   </view>
                 </picker>
 
-                <!-- 说明输入 -->
                 <textarea
                   v-model="item.analysisDesc"
                   placeholder="请输入故障分析说明（简要）"
                   class="form-textarea"
                 ></textarea>
 
-                <!-- 保存模板选项 -->
                 <view class="form-checkbox-group">
                   <radio-group
                     :value="item.templateMode"
@@ -185,7 +264,6 @@
                   </radio-group>
                 </view>
 
-                <!-- 操作按钮 -->
                 <view class="form-buttons">
                   <wd-button
                     size="small"
@@ -205,7 +283,7 @@
                   </wd-button>
                 </view>
               </view>
-            </view>
+            </view> -->
           </view>
         </view>
       </view>
@@ -219,7 +297,7 @@ import wrapper from '@/layouts/wrapper.vue' // 布局包装组件
 import { http } from '@/utils/http' // HTTP请求工具
 import { onLoad } from '@dcloudio/uni-app' // uni-app生命周期函数
 import { ref } from 'vue' // Vue响应式引用
-import { postLiftWarningAcceleration } from '@/pages-sub/service/lift/lift' // 电梯预警加速度数据API
+import { postLiftWarningAcceleration, getAlgorithmResult } from '@/pages-sub/service/lift/lift' // 电梯预警加速度数据API
 import {
   postFaultList,
   postFaultFailureList,
@@ -341,6 +419,8 @@ onLoad((query) => {
           ...item, // 保留原始数据
           isChartVisible: false, // 图表初始不可见
           isExpanded: false, // 初始未展开
+          showDiagnosis: false,
+          diagnosisResult: null,
           // 根据故障类型初始化图表数据
           chartData: isVavls.value
             ? { categories: [], series: [{ name: 'Z轴速度', data: [] }] } // VAVLS类型：只显示Z轴速度
@@ -376,6 +456,8 @@ const convertNegativeZero = (num: number) => (num === 0 ? 0 : num)
 const handleExpandChart = (item: any, index: number) => {
   const currentItem = detailList.value[index]
   const fileUrl = item?.fileUrl || item?.file_url || item?.s_url || item?.surl || ''
+  const taskId = item?.taskId || ''
+
   // 切换图表可见状态
   currentItem.isChartVisible = !currentItem.isChartVisible
   currentItem.isExpanded = !currentItem.isExpanded
@@ -387,6 +469,30 @@ const handleExpandChart = (item: any, index: number) => {
     uni.showToast({ title: '文件URL为空，无法查看详情', icon: 'none' })
     return
   }
+
+  // 调用诊断结果接口
+  if (taskId) {
+    getAlgorithmResult({ task_id: taskId })
+      .then((res) => {
+        // 存储诊断结果数据
+        currentItem.diagnosisResult = res
+        currentItem.showDiagnosis = true
+      })
+      .catch((err) => {
+        console.error('获取诊断结果失败:', err)
+        currentItem.showDiagnosis = false
+        // 接口失败时显示提示
+        uni.showToast({
+          title: '获取诊断结果失败',
+          icon: 'none',
+        })
+      })
+  } else {
+    // 如果没有 task_id，显示提示
+    console.warn('当前记录没有 task_id')
+    currentItem.showDiagnosis = false
+  }
+
   postLiftWarningAcceleration({ fileUrl }).then((res) => {
     if (!Array.isArray(res)) return // 数据格式验证
 
@@ -647,29 +753,33 @@ $shadow-md: 0 4rpx 12rpx rgba(0, 0, 0, 0.06);
 $shadow-lg: 0 8rpx 24rpx rgba(0, 0, 0, 0.08);
 
 .wrapper {
-  background-color: $gray-2;
   min-height: 100vh;
+  background-color: $gray-2;
 }
 
 // 顶部导航
 .navigation {
+  position: fixed;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 100;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  height: 88rpx; // 根据实际高度调整
   padding: 20rpx 24rpx;
   background-color: $gray-1;
   box-shadow: $shadow-sm;
-  position: sticky;
-  top: 0;
-  z-index: 10;
 
   .title {
+    flex: 1;
+    margin: 0;
     font-size: 32rpx;
     font-weight: 500;
     color: $gray-7;
-    flex: 1;
     text-align: center;
-    margin: 0;
   }
 
   .placeholder {
@@ -680,8 +790,8 @@ $shadow-lg: 0 8rpx 24rpx rgba(0, 0, 0, 0.08);
 // 故障标题区域
 .err-header {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
   padding: 24rpx 24rpx 16rpx;
 
   .trouble-tag {
@@ -691,21 +801,21 @@ $shadow-lg: 0 8rpx 24rpx rgba(0, 0, 0, 0.08);
       display: inline-block;
       padding: 12rpx 24rpx;
       font-size: 28rpx;
+      font-weight: 500;
       color: $gray-1;
       background: linear-gradient(135deg, $success-color 0%, #389e0d 100%);
       border-radius: $border-radius-xl;
-      font-weight: 500;
       box-shadow: 0 4rpx 12rpx rgba(82, 196, 26, 0.2);
     }
   }
 
   .trouble-button {
     .feedback-btn {
-      border-color: $primary-color;
-      color: $primary-color;
       padding: 8rpx 20rpx;
-      border-radius: $border-radius-md;
       font-size: 24rpx;
+      color: $primary-color;
+      border-color: $primary-color;
+      border-radius: $border-radius-md;
       transition: all 0.2s ease;
 
       &:active {
@@ -722,9 +832,9 @@ $shadow-lg: 0 8rpx 24rpx rgba(0, 0, 0, 0.08);
 
 // 记录卡片
 .record-card {
+  width: 100%;
   padding: 24rpx;
   margin-bottom: 24rpx;
-  width: 100%;
   background: $gray-1;
   border-radius: $border-radius-lg;
   box-shadow: $shadow-md;
@@ -738,14 +848,14 @@ $shadow-lg: 0 8rpx 24rpx rgba(0, 0, 0, 0.08);
     display: flex;
     align-items: center;
     justify-content: space-between;
-    margin-bottom: 20rpx;
     padding-bottom: 16rpx;
+    margin-bottom: 20rpx;
     border-bottom: 1px solid $gray-3;
 
     .record-time {
       font-size: 28rpx;
-      color: $gray-7;
       font-weight: 500;
+      color: $gray-7;
     }
 
     .record-info {
@@ -756,9 +866,9 @@ $shadow-lg: 0 8rpx 24rpx rgba(0, 0, 0, 0.08);
       .direction {
         padding: 8rpx 20rpx;
         font-size: 24rpx;
+        font-weight: 500;
         color: $gray-1;
         border-radius: $border-radius-xl;
-        font-weight: 500;
 
         &.up {
           background: linear-gradient(135deg, $warning-color 0%, #d48806 100%);
@@ -777,11 +887,11 @@ $shadow-lg: 0 8rpx 24rpx rgba(0, 0, 0, 0.08);
 
       .detail-btn {
         padding: 6rpx 16rpx;
-        border-radius: $border-radius-sm;
         font-size: 24rpx;
+        color: $gray-1;
         background-color: $success-color;
         border: none;
-        color: $gray-1;
+        border-radius: $border-radius-sm;
 
         &:active {
           background-color: #389e0d;
@@ -797,28 +907,28 @@ $shadow-lg: 0 8rpx 24rpx rgba(0, 0, 0, 0.08);
   }
 
   .charts-box {
+    box-sizing: border-box;
     height: auto;
     min-height: 500rpx;
+    padding: 26rpx;
     margin-top: 20rpx;
     background-color: $gray-2;
-    box-sizing: border-box;
-    padding: 26rpx;
     border-radius: $border-radius-md;
 
     .custom-legend {
       display: flex;
+      flex-wrap: nowrap;
       gap: 24rpx;
       justify-content: flex-end;
       margin-bottom: 16rpx;
-      flex-wrap: nowrap;
 
       .legend-item {
         display: flex;
         align-items: center;
-        cursor: pointer;
-        transition: all 0.2s ease;
         padding: 4rpx 8rpx;
+        cursor: pointer;
         border-radius: $border-radius-sm;
+        transition: all 0.2s ease;
 
         &:hover {
           background-color: rgba(0, 0, 0, 0.04);
@@ -840,58 +950,58 @@ $shadow-lg: 0 8rpx 24rpx rgba(0, 0, 0, 0.08);
     }
 
     .chart-content {
-      width: 100%;
-      height: 400rpx;
       position: relative;
       left: -36rpx;
-      margin: 0;
+      width: 100%;
+      height: 400rpx;
       padding: 0;
+      margin: 0;
     }
 
     // 图表下方表单
     .chart-footer {
-      margin-top: 24rpx;
       padding: 0;
+      margin-top: 24rpx;
 
       .analysis-form {
-        background: $gray-1;
         padding: 40rpx;
+        background: $gray-1;
         border-radius: $border-radius-md;
         box-shadow: $shadow-sm;
 
         .form-title {
+          position: relative;
+          padding-bottom: 16rpx;
+          margin-bottom: 24rpx;
           font-size: 28rpx;
           font-weight: 500;
-          margin-bottom: 24rpx;
           color: $gray-7;
-          padding-bottom: 16rpx;
           border-bottom: 1px solid $gray-3;
-          position: relative;
 
           &::after {
-            content: '';
             position: absolute;
             bottom: -1px;
             left: 0;
             width: 80rpx;
             height: 2rpx;
+            content: '';
             background-color: $primary-color;
           }
         }
         .similarity {
-          color: $primary-color;
-          font-weight: 600;
           margin-left: 8rpx;
+          font-weight: 600;
+          color: $primary-color;
         }
 
         .form-picker {
-          border: 1px solid $gray-4;
-          border-radius: $border-radius-sm;
           padding: 16rpx 20rpx;
           margin-bottom: 20rpx;
-          background: $gray-1;
           font-size: 26rpx;
           color: $gray-7;
+          background: $gray-1;
+          border: 1px solid $gray-4;
+          border-radius: $border-radius-sm;
           transition: all 0.2s ease;
 
           &:hover {
@@ -900,17 +1010,17 @@ $shadow-lg: 0 8rpx 24rpx rgba(0, 0, 0, 0.08);
         }
 
         .form-textarea {
+          box-sizing: border-box;
           width: 100%;
           height: 160rpx;
-          border: 1px solid $gray-4;
-          border-radius: $border-radius-sm;
           padding: 16rpx 20rpx;
           margin-bottom: 20rpx;
-          background: $gray-1;
-          box-sizing: border-box;
           font-size: 26rpx;
-          resize: none;
           color: $gray-7;
+          resize: none;
+          background: $gray-1;
+          border: 1px solid $gray-4;
+          border-radius: $border-radius-sm;
           transition: all 0.2s ease;
 
           &:focus {
@@ -927,19 +1037,19 @@ $shadow-lg: 0 8rpx 24rpx rgba(0, 0, 0, 0.08);
           display: flex;
           flex-wrap: wrap;
           gap: 24rpx;
-          margin-bottom: 24rpx;
           align-items: center;
+          margin-bottom: 24rpx;
 
           .form-checkbox {
-            transform: scale(0.9);
             margin-right: 8rpx;
+            transform: scale(0.9);
           }
 
           .checkbox-label {
-            font-size: 24rpx;
-            color: $gray-6;
             display: flex;
             align-items: center;
+            font-size: 24rpx;
+            color: $gray-6;
           }
         }
 
@@ -950,9 +1060,9 @@ $shadow-lg: 0 8rpx 24rpx rgba(0, 0, 0, 0.08);
           margin-top: 8rpx;
 
           .save-btn {
+            padding: 10rpx 24rpx;
             background-color: $success-color;
             border: none;
-            padding: 10rpx 24rpx;
             border-radius: $border-radius-sm;
 
             &:active {
@@ -961,9 +1071,9 @@ $shadow-lg: 0 8rpx 24rpx rgba(0, 0, 0, 0.08);
           }
 
           .reset-btn {
+            padding: 10rpx 24rpx;
             background-color: $danger-color;
             border: none;
-            padding: 10rpx 24rpx;
             border-radius: $border-radius-sm;
 
             &:active {
@@ -973,45 +1083,289 @@ $shadow-lg: 0 8rpx 24rpx rgba(0, 0, 0, 0.08);
         }
       }
     }
+    // 诊断结果样式 - 卡片形式
+    .diagnosis-result {
+      padding: 32rpx;
+      margin-bottom: 24rpx;
+      background: #ffffff;
+      border: 1px solid $gray-3;
+      border-radius: $border-radius-lg;
+      box-shadow: $shadow-md;
+
+      .diagnosis-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 16rpx;
+        margin-bottom: 24rpx;
+        border-bottom: 1px solid $gray-3;
+
+        .diagnosis-title {
+          font-size: 28rpx;
+          font-weight: 600;
+          color: $gray-7;
+        }
+
+        .diagnosis-status {
+          padding: 6rpx 20rpx;
+          font-size: 24rpx;
+          font-weight: 500;
+          border-radius: $border-radius-xl;
+
+          &.status-normal {
+            color: #52c41a;
+            background: #e6f7e6;
+          }
+
+          &.status-abnormal {
+            color: #ff4d4f;
+            background: #fff1f0;
+          }
+        }
+      }
+
+      // 最终诊断结果
+      .diagnosis-final {
+        padding: 20rpx 24rpx;
+        margin-bottom: 20rpx;
+        background: $gray-2;
+        border-radius: $border-radius-md;
+
+        .final-label {
+          font-size: 24rpx;
+          font-weight: 500;
+          color: $gray-5;
+        }
+
+        .final-value {
+          margin-top: 4rpx;
+          font-size: 32rpx;
+          font-weight: 600;
+          color: $danger-color;
+        }
+
+        .final-model {
+          margin-top: 4rpx;
+          font-size: 24rpx;
+          color: $gray-5;
+        }
+      }
+
+      // 可靠度评分
+      .diagnosis-reliability {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16rpx 20rpx;
+        margin-bottom: 20rpx;
+        background: $gray-2;
+        border-radius: $border-radius-md;
+
+        .reliability-label {
+          font-size: 24rpx;
+          font-weight: 500;
+          color: $gray-5;
+        }
+
+        .reliability-value {
+          font-size: 28rpx;
+          font-weight: 600;
+          color: $primary-color;
+        }
+
+        .reliability-desc {
+          font-size: 22rpx;
+          color: $gray-5;
+        }
+      }
+
+      // 距离判别
+      .diagnosis-distances {
+        padding: 16rpx 0;
+        margin-bottom: 16rpx;
+
+        .distances-title {
+          margin-bottom: 12rpx;
+          font-size: 24rpx;
+          font-weight: 500;
+          color: $gray-5;
+        }
+
+        .distance-item {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 8rpx 0;
+          border-bottom: 1px solid $gray-3;
+
+          &:last-child {
+            border-bottom: none;
+          }
+
+          .distance-label {
+            font-size: 24rpx;
+            color: $gray-6;
+          }
+
+          .distance-value {
+            font-size: 24rpx;
+            font-weight: 500;
+            color: $gray-7;
+          }
+
+          .distance-desc {
+            margin-left: 8rpx;
+            font-size: 22rpx;
+            color: $gray-5;
+          }
+        }
+
+        .distances-note {
+          padding-top: 12rpx;
+          margin-top: 12rpx;
+          font-size: 22rpx;
+          color: $gray-5;
+          border-top: 1px dashed $gray-3;
+        }
+      }
+
+      // Z向加速度托底
+      .diagnosis-accz {
+        padding: 16rpx 20rpx;
+        background: $gray-2;
+        border-radius: $border-radius-md;
+
+        .accz-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          margin-bottom: 8rpx;
+
+          .accz-label {
+            font-size: 24rpx;
+            font-weight: 500;
+            color: $gray-5;
+          }
+
+          .accz-status {
+            padding: 4rpx 16rpx;
+            font-size: 22rpx;
+            font-weight: 500;
+            border-radius: $border-radius-xl;
+
+            &.accz-normal {
+              color: #52c41a;
+              background: #e6f7e6;
+            }
+
+            &.accz-abnormal {
+              color: #ff4d4f;
+              background: #fff1f0;
+            }
+          }
+        }
+
+        .accz-value {
+          display: flex;
+          gap: 16rpx;
+          align-items: baseline;
+          font-size: 28rpx;
+          font-weight: 600;
+          color: $gray-7;
+
+          .accz-max {
+            color: $danger-color;
+          }
+
+          .accz-threshold {
+            font-size: 24rpx;
+            font-weight: 400;
+            color: $gray-5;
+          }
+        }
+
+        .accz-desc {
+          margin-top: 4rpx;
+          font-size: 22rpx;
+          color: $gray-5;
+        }
+      }
+    }
+
+    .diagnosis-loading {
+      padding: 32rpx;
+      font-size: 26rpx;
+      color: $gray-5;
+      text-align: center;
+    }
+    // 无数据样式
+    .diagnosis-empty {
+      padding: 48rpx 32rpx;
+      margin-bottom: 24rpx;
+      text-align: center;
+      background: $gray-2;
+      border: 1px dashed $gray-4;
+      border-radius: $border-radius-md;
+
+      .diagnosis-empty-icon {
+        display: block;
+        margin-bottom: 16rpx;
+        font-size: 48rpx;
+      }
+
+      .diagnosis-empty-text {
+        display: block;
+        margin-bottom: 8rpx;
+        font-size: 28rpx;
+        font-weight: 500;
+        color: $gray-6;
+      }
+
+      .diagnosis-empty-desc {
+        display: block;
+        font-size: 24rpx;
+        color: $gray-5;
+      }
+    }
 
     // 已匹配模板区域样式
     .matched-result {
       padding: 8rpx 0 0;
 
       .result-item {
-        font-size: 28rpx;
-        color: $gray-7;
-        margin-bottom: 16rpx;
         display: flex;
-        align-items: center;
         flex-wrap: wrap;
         gap: 8rpx;
+        align-items: center;
+        margin-bottom: 16rpx;
+        font-size: 28rpx;
+        color: $gray-7;
 
         .result-label {
           font-weight: 500;
         }
 
         .result-id {
-          color: $primary-color;
           font-size: 24rpx;
+          color: $primary-color;
         }
 
         .result-percent {
-          color: fill-black;
           font-size: 24rpx;
           font-weight: 600;
+          color: fill-black;
         }
       }
 
       .result-desc {
-        font-size: 26rpx;
-        color: $gray-6;
         margin-bottom: 12rpx;
+        font-size: 26rpx;
         line-height: 1.6;
+        color: $gray-6;
 
         .desc-label {
-          font-weight: 800;
           margin-right: 8rpx;
+          font-weight: 800;
           color: $gray-7;
         }
       }

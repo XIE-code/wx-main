@@ -347,3 +347,19 @@ export interface ILiftReportAuditLogItem {
   reject_reason: string | null
   create_time: string
 }
+
+// ---------- 获取诊断结果接口的类型 ----------
+export interface IGetAlgorithmResultRequest {
+  /** 远端任务ID */
+  task_id: string
+}
+
+export interface IAlgorithmResultData {
+  [key: string]: any
+}
+
+export interface IGetAlgorithmResultResponse {
+  code: number
+  message: string
+  data: IAlgorithmResultData
+}

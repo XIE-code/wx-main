@@ -42,7 +42,7 @@ export const TodayMaintenanceApi = '/maint/fault_today' // 今日维保清单
 
 export const maintenanceAdjustPlanTimeApi = '/maint/update_plan_time' // 维保工单调整计划时间
 
-export const maintenanceGetPlanTimeRangeApi = '/maint/get_plan_time_range' //查询维保计划可调整日期范围
+export const maintenanceGetPlanTimeRangeApi = '/maint/get_plan_time_range' // 查询维保计划可调整日期范围
 
 export const liftWarningDetailApi = '/earlyWarning/infoList' // 电梯预警记录详情列表
 export const liftWarningAccelerationApi = '/earlyWarning/accelInfo' // 电梯预警记录加速度数据
@@ -58,14 +58,14 @@ export const liftReportDetailApi = '/repair/getInfo' // 电梯维修单详情获
 export const liftReportUpdateApi = '/repair/updateStatus' // 电梯维修单提交审核（更新）
 export const liftReportGetLogsApi = '/repair/getLogs' // 电梯维修单审核记录
 export const liftReportStatusDictApi = '/repair/getStatusMap' // 状态字典
-export const liftReportApplyApi = '/repair/apply' //维保人员/文员发起申请
-export const liftReportApproveApi = '/repair/leaderAudit' //小组长审核
-export const liftReportQuoteApi = '/repair/clerkQuote' //文员提交报价（含配件明细）
-export const liftReportRejectApi = '/repair/clerkReject' //文员驳回
-export const liftReportConfirmApi = '/repair/maintainerDecision' //维保人员确认与业主沟通结果
-export const liftApplyApi = '/repair/clerkSaveProcurement' //文员填写采购/配件申请说明
-export const liftArriveApi = '/repair/clerkPartsArrived' //文员确认配件已到货
-export const liftCompleteApi = '/repair/maintainerCompleteInstall' //维保人员确认安装完成并结案
+export const liftReportApplyApi = '/repair/apply' // 维保人员/文员发起申请
+export const liftReportApproveApi = '/repair/leaderAudit' // 小组长审核
+export const liftReportQuoteApi = '/repair/clerkQuote' // 文员提交报价（含配件明细）
+export const liftReportRejectApi = '/repair/clerkReject' // 文员驳回
+export const liftReportConfirmApi = '/repair/maintainerDecision' // 维保人员确认与业主沟通结果
+export const liftApplyApi = '/repair/clerkSaveProcurement' // 文员填写采购/配件申请说明
+export const liftArriveApi = '/repair/clerkPartsArrived' // 文员确认配件已到货
+export const liftCompleteApi = '/repair/maintainerCompleteInstall' // 维保人员确认安装完成并结案
 
 export const faultListApi = '/manualAnalyze/components' // 故障部件列表
 export const faultFailureListApi = '/manualAnalyze/causes' // 故障部件故障列表
@@ -113,3 +113,5 @@ export const safetyMonthlySchedulePrincipalSignApi = '/safetyMonthly/principalSi
 export const safetyMonthlyScheduleExportApi = '/safetyMonthly/exportMeeting'
 /** 物业安全员 - 月调度与培训待办提醒 */
 export const safetyMonthlyScheduleRemindersApi = '/safetyMonthly/getReminders'
+
+export const AlgorithmDiagnosisApi = '/algorithm/Algorithm/result' // 获取诊断结果
